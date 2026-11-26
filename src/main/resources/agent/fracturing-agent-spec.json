@@ -1,0 +1,1620 @@
+{
+  "agentCode": "FRACTURING_DESIGN_AGENT",
+  "agentName": "压裂设计文档生成智能体",
+  "version": "1.0.0",
+  "docType": "FRACTURING",
+  "templateCode": "FRACTURING",
+  "description": "内置《压裂工程设计方案智能生成-模板梳理-批注优化版-v2》的文档结构与数据来源规则。用户只需提供地质设计文档（或井号），无需上传模板。",
+  "sourceDocTypes": [
+    {
+      "code": "GEOLOGICAL_DESIGN",
+      "name": "压裂地质设计",
+      "required": true,
+      "order": 1
+    }
+  ],
+  "cover": {
+    "header": "XXXX年压裂工程设计 № CMY-25-",
+    "title": "{#wellName}井压裂工程设计",
+    "subtitle": "（水平井段{#wellSectionStart}-{#wellSectionEnd}m，长度{#wellSectionLength}m）",
+    "unit": "华北油田公司油气工艺研究院",
+    "date": "{#designDate}",
+    "reviewRows": [
+      [
+        "审核",
+        ""
+      ],
+      [
+        "复审",
+        ""
+      ],
+      [
+        "批准",
+        ""
+      ]
+    ],
+    "approvalRows": [
+      [
+        "设计",
+        ""
+      ],
+      [
+        "校对",
+        ""
+      ],
+      [
+        "审核",
+        ""
+      ],
+      [
+        "批准",
+        ""
+      ]
+    ]
+  },
+  "page": {
+    "width": 11907,
+    "height": 16840,
+    "marginTop": 1247,
+    "marginRight": 1134,
+    "marginBottom": 1247,
+    "marginLeft": 1134,
+    "headerDistance": 851,
+    "footerDistance": 851,
+    "orientation": "portrait",
+    "linePitch": 285
+  },
+  "headerText": "{#wellName}井压裂工程设计",
+  "footerText": "第 {#page} 页 共 {#pages} 页",
+  "tocEnabled": "1",
+  "tocDepth": 3,
+  "fields": [
+    {
+      "key": "wellName",
+      "label": "井名",
+      "type": "text",
+      "coverage": [
+        "COVER_TITLE",
+        "ALL"
+      ],
+      "source": "INPUT",
+      "rule": "用户输入；同时作为全文档按井名筛选的匹配值",
+      "annotationRef": "p6"
+    },
+    {
+      "key": "designYear",
+      "label": "年度",
+      "type": "text",
+      "coverage": [
+        "COVER_HEADER"
+      ],
+      "source": "PROGRAM",
+      "rule": "取当前年份",
+      "annotationRef": "p0"
+    },
+    {
+      "key": "designDate",
+      "label": "设计日期",
+      "type": "text",
+      "coverage": [
+        "COVER_DATE"
+      ],
+      "source": "PROGRAM",
+      "rule": "取当前日期，中文大写格式（二〇二六年三月十日）",
+      "annotationRef": "p9"
+    },
+    {
+      "key": "coverIcon",
+      "label": "首页图标",
+      "type": "image",
+      "coverage": [
+        "COVER_ICON"
+      ],
+      "source": "SOURCE_DOC_IMAGE",
+      "locate": {
+        "strategy": "NO_CONTEXT_SMALL_IMAGE",
+        "maxWidthCm": 4
+      },
+      "rule": "取源文档中无上下文且宽度不超过4cm的图片，原图提取置于封面左上角",
+      "annotationRef": "p2"
+    },
+    {
+      "key": "wellSectionEnd",
+      "label": "水平井段结束值",
+      "type": "number",
+      "unit": "m",
+      "coverage": [
+        "COVER_SUBTITLE",
+        "C3-1"
+      ],
+      "source": "SOURCE_TABLE_CELL",
+      "locate": {
+        "tableHints": [
+          "基础数据表",
+          "基本数据",
+          "钻井基础数据"
+        ],
+        "layout": "AUTO",
+        "matchColumn": "井名|井号|井 名",
+        "matchValue": "{#wellName}",
+        "valueLabel": "完钻井深"
+      },
+      "rule": "表1 基础数据表中按井号命中行取「完钻井深（m）」",
+      "annotationRef": "p8"
+    },
+    {
+      "key": "wellSectionLength",
+      "label": "水平井段长度",
+      "type": "number",
+      "unit": "m",
+      "coverage": [
+        "COVER_SUBTITLE",
+        "C3-1"
+      ],
+      "source": "SOURCE_TABLE_CELL",
+      "locate": {
+        "tableHints": [
+          "基础数据表",
+          "基本数据",
+          "钻井基础数据"
+        ],
+        "layout": "AUTO",
+        "matchColumn": "井名|井号|井 名",
+        "matchValue": "{#wellName}",
+        "valueLabel": "纯煤进尺"
+      },
+      "rule": "表1 基础数据表中按井号命中列取「纯煤进尺（m）」",
+      "annotationRef": "p8"
+    },
+    {
+      "key": "wellSectionStart",
+      "label": "水平井段开始值",
+      "type": "number",
+      "unit": "m",
+      "coverage": [
+        "COVER_SUBTITLE",
+        "C3-1"
+      ],
+      "source": "FORMULA",
+      "formula": "wellSectionEnd - wellSectionLength",
+      "rule": "表1 基础数据表中按井号命中列取「煤层段进尺（m）」",
+      "annotationRef": "p8",
+      "locate": {
+        "tableHints": [
+          "基础数据表",
+          "基本数据",
+          "钻井基础数据"
+        ],
+        "layout": "AUTO",
+        "matchColumn": "井名|井号|井 名",
+        "matchValue": "{#wellName}",
+        "valueLabel": "煤层段进尺"
+      }
+    },
+    {
+      "key": "geoFigure",
+      "label": "地质设计配图",
+      "type": "image",
+      "coverage": [
+        "C1"
+      ],
+      "source": "SOURCE_DOC_IMAGE",
+      "locate": {
+        "strategy": "BY_FIGURE_TITLE",
+        "titlePattern": "{#wellName}井导向图|{#wellName}井.*图",
+        "fallbackPattern": "导向图"
+      },
+      "rule": "按井名匹配图名（如「附图4 郑58-5B-3平2井导向图」），优先取本井导向图，其次本井其它附图；原图提取",
+      "annotationRef": "p30"
+    },
+    {
+      "key": "basicDataTable",
+      "label": "基本数据表",
+      "type": "table",
+      "coverage": [
+        "C1-1"
+      ],
+      "source": "SOURCE_TABLE",
+      "locate": {
+        "tableHints": [
+          "基本数据表",
+          "基础数据表",
+          "钻井基础数据"
+        ],
+        "layout": "AUTO",
+        "matchColumn": "井名|井号|井 名",
+        "matchValue": "{#wellName}",
+        "_headerHintsNote": "转置表兜底：源文档「基本数据」常写成「地理位置 | 山西省临汾市…」这种两列表，首列是行标签、没有表头行。这种表按 headerHints 一定落空，真正起作用的是 tableHints 命中表前小标题「基本数据」；headerHints 只作最后兜底。",
+        "headerHints": [
+          "地理位置",
+          "完钻井深",
+          "纯煤进尺"
+        ]
+      },
+      "rule": "先判断表格布局再按井号取数：①存在「井号/井名」列 → 保留命中行的整行；②转置布局（首列是行标签、各井井号横向排在取值列）→ 保留「行标签列 + 输入井名所在的那一列」。表头「井 名」可能含空格；「井别/井深/井斜/井径」等行不是井名列，勿误判。【零命中一律留空，禁止用邻井数据顶替】表头确实有井号列、但一行都没命中目标井时，本表必须输出空表，不得整表带出：源文档存在串井情况（实测井组地质设计里表1/表2 是安13-5-*，表3/表4 却是安13-16-*），整表带出会把邻井的累产气/累产水当成目标井的生产动态写进设计书，比留空严重得多。此时抽取报告标注「⚠ 源表按井名分行，但其中没有本井的记录（并列出现有井号）」，置信度降为 low，并写入全局 warnings，提示核实源文档上传的是否为对应井的版本。须区分两种情形：「表头无井号列」属单井表（分段射孔表、压裂点参数表）→ 整表带出，正常；「有井号列但零命中」属文档问题 → 留空并告警。⚠️ tableHints 里绝不能写「表1」这类编号：编号是**文档内局部序号**，同一篇里「表1」指的往往是紧跟着的邻井排采表（实测就是它把本井基本数据表挤掉、导致 C1-1 整节空白的根因），跨文档更不可能对齐。",
+      "annotationRef": "p37-b"
+    },
+    {
+      "key": "casingDataTable",
+      "label": "套管数据表",
+      "type": "table",
+      "coverage": [
+        "C1-2"
+      ],
+      "source": "SOURCE_TABLE",
+      "locate": {
+        "tableHints": [
+          "套管数据表",
+          "套管数据"
+        ],
+        "layout": "AUTO",
+        "matchColumn": "井名|井号|井 名",
+        "matchValue": "{#wellName}"
+      },
+      "rule": "①存在井号列（每口井一行，同井多行时后续行井号留空）→ 保留命中行及其后续同井续行；②转置布局 → 保留「行标签列 + 输入井名所在的那一列」。井号匹配需忽略空格与全半角差异",
+      "annotationRef": "p41"
+    },
+    {
+      "key": "permeabilityText",
+      "label": "本区块渗透率",
+      "type": "text",
+      "coverage": [
+        "C1-3"
+      ],
+      "source": "SOURCE_SECTION",
+      "locate": {
+        "headingPattern": "本区块渗透率"
+      },
+      "rule": "整段提取（含表格）",
+      "annotationRef": "p45"
+    },
+    {
+      "key": "neighborFracText",
+      "label": "邻井压裂及排采情况",
+      "type": "text",
+      "coverage": [
+        "C1-4"
+      ],
+      "source": "SOURCE_SECTION",
+      "locate": {
+        "headingPattern": "邻井压裂及排采情况"
+      },
+      "rule": "整段提取（含文字、表3、表4）",
+      "annotationRef": "p48"
+    },
+    {
+      "key": "historyMeasureText",
+      "label": "历史措施情况",
+      "type": "text",
+      "coverage": [
+        "C1-5"
+      ],
+      "source": "SOURCE_SECTION",
+      "locate": {
+        "headingPattern": "历史措施"
+      },
+      "rule": "地质设计「1）历史措施：」小节下的正文",
+      "annotationRef": "p51"
+    },
+    {
+      "key": "effectForecastText",
+      "label": "效果预测",
+      "type": "text",
+      "coverage": [
+        "C1-6"
+      ],
+      "source": "SOURCE_SECTION",
+      "locate": {
+        "headingPattern": "效果预测"
+      },
+      "rule": {
+        "scope": "THIS_WELL",
+        "description": "只取本井的预测结论。源文档是井组合订本，该节常把多口井写在一句里（如「郑58-5B-3平1井、郑58-5B-3平2井预测单井初始日产水量…」），整段照搬会把邻井数据带进本井报告。按句过滤：只含其它井号的句子整句剔除；同时含本井与其它井的，摘掉其它井的并列成分后保留；不含任何井号的（区域共识描述）保留"
+      },
+      "annotationRef": "p53"
+    },
+    {
+      "key": "fracPurposeText",
+      "label": "压裂目的",
+      "type": "text",
+      "coverage": [
+        "C2-1"
+      ],
+      "source": "SOURCE_SECTION",
+      "locate": {
+        "headingPattern": "设计思路|历史措施及本次改造的目的|改造目的与依据|改造目的及依据",
+        "subHeadingPattern": "改造目的"
+      },
+      "rule": "第5章。源文档该章标题各井组不一致：长平39 是「5、设计思路及历史措施、本次改造的目的、改造依据、效果预测、压裂工艺建议」，安13-7 是「历史措施及本次改造的目的、依据、效果预测、压裂工艺建议」。故 headingPattern 用 | 分隔多候选，子节仍按「改造目的」定位",
+      "annotationRef": "p56"
+    },
+    {
+      "key": "designBasisText",
+      "label": "设计依据",
+      "type": "text",
+      "coverage": [
+        "C2-2"
+      ],
+      "source": "SOURCE_SECTION",
+      "locate": {
+        "headingPattern": "设计思路|历史措施及本次改造的目的|改造目的与依据|改造目的及依据",
+        "subHeadingPattern": "改造依据"
+      },
+      "rule": {
+        "withImage": true,
+        "description": "第5章 → 3）改造依据 下的全部内容（含文字与图片）。headingPattern 同「压裂目的」用多候选。这一节必须带图：设计依据里会有「图1 郑试55井测井组合成果图」这类正文引用图，只留图题不插图等于丢了依据"
+      },
+      "annotationRef": "p59"
+    },
+    {
+      "key": "perforationPosition",
+      "label": "射孔位置",
+      "type": "text",
+      "coverage": [
+        "C4-1"
+      ],
+      "source": "MD_RANGES",
+      "locate": {
+        "headingPattern": "改造层段",
+        "tableHints": [
+          "压裂点参数表",
+          "表5",
+          "表6"
+        ]
+      },
+      "rule": "由地质设计「改造层段」表5/表6（分段射孔方案）按段汇总 MD 区间，输出形如「2071-2072m，2039-2040m」；接口（分段分簇程序）未接入时回退地质设计",
+      "annotationRef": "p81"
+    },
+    {
+      "key": "wellControlText",
+      "label": "井控提示",
+      "type": "text",
+      "coverage": [
+        "C8-4-1"
+      ],
+      "source": "SOURCE_SECTION",
+      "locate": {
+        "headingPattern": "井控提示"
+      },
+      "rule": "第6章「井控提示」下的全部内容",
+      "annotationRef": "p191"
+    },
+    {
+      "key": "operationRequirement",
+      "label": "施工要求",
+      "type": "text",
+      "coverage": [
+        "C8-5"
+      ],
+      "source": "SOURCE_SECTION",
+      "locate": {
+        "headingPattern": "施工要求"
+      },
+      "rule": "原样取地质设计「施工要求」整章：①裂缝监测与半缝长建议、②~⑧射孔/压裂/排采/井控等施工要求。该章在源文档中是独立一级章节，共 12 段",
+      "annotationRef": "p196"
+    },
+    {
+      "key": "fractureStageTable",
+      "label": "压裂点/分段射孔方案表",
+      "type": "table",
+      "coverage": [
+        "C3-1-1"
+      ],
+      "source": "SOURCE_SMART_CALCULATE",
+      "locate": {
+        "tableHints": [
+          "分段射孔方案",
+          "分段射孔",
+          "压裂点参数表",
+          "压裂点"
+        ],
+        "layout": "ROW",
+        "_headerHintsNote": "源文档可能是「压裂地质设计」也可能是「压裂工程设计」，两者同类表的表头不同：地质设计是【分段|序号|MD(m)|TVD(m)|井斜角…】，工程设计是【分段|分簇|射孔井段(m)|厚度…】。因此把两套词都列进来，任意 ≥2 个命中即可（见 AgentFieldExtractor.pickTable 的命中规则）。只写模板那一套会导致地质设计源文档每篇都匹配失败、退化到大模型判断。",
+        "headerHints": [
+          "分段",
+          "分簇",
+          "射孔井段",
+          "序号",
+          "MD",
+          "TVD",
+          "井斜角"
+        ]
+      },
+      "rule": {
+        "description": "智能计算：有辅助文件上传时，MSE曲线+全烃值优化簇顶深，封隔器自动避让套管接箍；无辅助文件时退化回直接提取地质设计压裂点参数表",
+        "type": "table",
+        "columns": [
+          {
+            "key": "stageNo",
+            "name": "段号",
+            "type": "number"
+          },
+          {
+            "key": "clusterNo",
+            "name": "簇号",
+            "type": "number"
+          },
+          {
+            "key": "clusterTopMD",
+            "name": "簇顶深(m)",
+            "type": "number"
+          },
+          {
+            "key": "clusterBottomMD",
+            "name": "簇底深(m)",
+            "type": "number"
+          },
+          {
+            "key": "thickness",
+            "name": "厚度(m)",
+            "type": "number"
+          },
+          {
+            "key": "mseValue",
+            "name": "MSE(MPa·m^(1/2))",
+            "type": "number"
+          },
+          {
+            "key": "crushIndex",
+            "name": "破碎指数",
+            "type": "number",
+            "note": "等于MSE值（第6点需求）"
+          },
+          {
+            "key": "packerPosition",
+            "name": "封隔器位置(m)",
+            "type": "number"
+          },
+          {
+            "key": "perforationMethod",
+            "name": "射孔方式",
+            "type": "string"
+          },
+          {
+            "key": "perforationDirection",
+            "name": "射孔方向",
+            "type": "string"
+          },
+          {
+            "key": "totalHydrocarbon",
+            "name": "全烃值(%)",
+            "type": "number",
+            "optional": true
+          },
+          {
+            "key": "gammaValue",
+            "name": "伽马(API)",
+            "type": "number",
+            "optional": true
+          }
+        ],
+        "generationModes": {
+          "SMART_CALCULATE": {
+            "description": "智能计算：有辅助文件上传时，MSE曲线+全烃值优化簇顶深，封隔器自动避让套管接箍",
+            "inputs": [
+              "sourceDoc",
+              "mseFile",
+              "casingCollarFile",
+              "totalHydrocarbonFile",
+              "gammaFile"
+            ],
+            "params": [
+              "avoidDistance",
+              "mseThreshold",
+              "maxShift"
+            ],
+            "algorithm": {
+              "step1": "基于地质设计压裂点参数表生成段簇结构（分簇1m/不分簇2m）",
+              "step2": "在±5m范围内搜索MSE≤阈值点，优先全烃值高处",
+              "step3": "封隔器位置=簇顶深+20，避让套管接箍≥2m",
+              "step4": "射孔方向/方式按模板制式生成"
+            },
+            "fallback": "无辅助文件时退化回直接提取地质设计压裂点参数表"
+          },
+          "EXTRACT": {
+            "description": "直接提取：从地质设计文档表格提取（原有逻辑）"
+          }
+        },
+        "adjustAnnotation": {
+          "mseAdjusted": {
+            "color": "#FFD700",
+            "label": "MSE优化调整"
+          },
+          "packerAdjusted": {
+            "color": "#FF6B6B",
+            "label": "封隔器避让调整"
+          },
+          "unchanged": {
+            "color": "#4A90D9",
+            "label": "沿用原设计"
+          }
+        }
+      },
+      "annotationRef": "p81"
+    },
+    {
+      "key": "crushIndexTable",
+      "label": "煤岩破碎指数表",
+      "type": "table",
+      "coverage": [
+        "C3-1-2"
+      ],
+      "source": "SOURCE_SMART_CALCULATE",
+      "locate": {
+        "tableHints": [
+          "计算煤岩破碎指数",
+          "煤岩破碎指数",
+          "破碎指数"
+        ],
+        "layout": "ROW",
+        "headerHints": [
+          "煤岩破碎指数",
+          "孔密",
+          "射孔枪"
+        ]
+      },
+      "rule": {
+        "description": "取该井「射孔方案」页保存的煤岩破碎指数结构化表（COMM_WB_POR_ROW，类型 CRUSH_IDX）；未保存时回落从地质设计提取。破碎指数口径等于 MSE 值",
+        "type": "table",
+        "columns": [
+          {
+            "key": "stageNo",
+            "name": "分段",
+            "type": "number"
+          },
+          {
+            "key": "clusterNo",
+            "name": "分簇",
+            "type": "number"
+          },
+          {
+            "key": "topMD",
+            "name": "射孔井段顶深(m)",
+            "type": "number"
+          },
+          {
+            "key": "bottomMD",
+            "name": "射孔井段底深(m)",
+            "type": "number"
+          },
+          {
+            "key": "crushIndex",
+            "name": "煤岩破碎指数",
+            "type": "number"
+          },
+          {
+            "key": "holeDensity",
+            "name": "孔密（孔/m）",
+            "type": "number"
+          },
+          {
+            "key": "gunType",
+            "name": "射孔枪",
+            "type": "string"
+          },
+          {
+            "key": "chargeType",
+            "name": "射孔弹",
+            "type": "string"
+          }
+        ]
+      },
+      "annotationRef": "p82"
+    },
+    {
+      "key": "crushIndexFigure",
+      "label": "煤岩破碎指数配图",
+      "type": "image",
+      "coverage": [
+        "C3-1-2"
+      ],
+      "source": "SOURCE_DOC_IMAGE",
+      "locate": {
+        "strategy": "AFTER_HEADING_IMAGE",
+        "headingPattern": "计算煤岩破碎指数",
+        "stopAtTableHint": "煤岩破碎指数",
+        "maxWidthCm": 17
+      },
+      "rule": "取「计算煤岩破碎指数」小标题之后、破碎指数表之前的插入图片（测井曲线/MSE 综合图），原图提取。模板中该图尺寸约 5741670×2610485 EMU（≈15.9×7.2cm）。注意：地质设计源文档通常**不包含**这一节（破碎指数是工程设计才计算的内容），此时 MISS 属正常，由射孔方案页保存的结构化数据兜底，不要当成定位 bug 去调模式",
+      "annotationRef": "C3-1-2（章节内图片）"
+    },
+    {
+      "key": "pumpProgramTable",
+      "label": "泵注程序表",
+      "type": "table",
+      "coverage": [
+        "C6",
+        "C7"
+      ],
+      "source": "SOURCE_PUMP_PROGRAM",
+      "locate": {
+        "stageTableHints": [
+          "分段射孔方案",
+          "压裂点参数表",
+          "压裂点"
+        ],
+        "rowSpanField": "rowSpan",
+        "maxRateField": "maxRate"
+      },
+      "rule": {
+        "description": "按批注 25 公式生成：①各台阶排量 = round((最高排量/台阶数/0.5)×台阶序号,0)×0.5；②时间默认 2min，最高排量阶段默认 5min 且不少于 2min；③校验「排量加和×2」与总液量上限，超出依次按 ×1.5、×1 调整；④用剩余总液量扣除最大排量段后分配其余台阶。本工艺半程固井：首段为电缆传输带封隔器，泵注程序按首段独立一档生成",
+        "type": "table",
+        "columns": [
+          {
+            "key": "rowNo",
+            "name": "序号",
+            "type": "number"
+          },
+          {
+            "key": "stageName",
+            "name": "阶段",
+            "type": "string"
+          },
+          {
+            "key": "fluid",
+            "name": "净液量(m³)",
+            "type": "number"
+          },
+          {
+            "key": "rate",
+            "name": "套管排量(m³/min)",
+            "type": "number"
+          },
+          {
+            "key": "minutes",
+            "name": "阶段时间(min)",
+            "type": "number"
+          },
+          {
+            "key": "fluidType",
+            "name": "压裂液",
+            "type": "string"
+          }
+        ]
+      },
+      "annotationRef": "批注 25（模板提示词）"
+    }
+  ],
+  "sections": [
+    {
+      "key": "C1",
+      "no": "一",
+      "title": "基本数据",
+      "level": 1,
+      "order": 1,
+      "generation": "FIELDS",
+      "fields": [
+        "geoFigure",
+        "basicDataTable",
+        "casingDataTable",
+        "permeabilityText",
+        "neighborFracText",
+        "historyMeasureText",
+        "effectForecastText"
+      ]
+    },
+    {
+      "key": "C1-1",
+      "no": "1",
+      "title": "基本数据",
+      "level": 2,
+      "order": 2,
+      "generation": "FIELD_TABLE",
+      "fields": [
+        "basicDataTable"
+      ]
+    },
+    {
+      "key": "C1-2",
+      "no": "2",
+      "title": "套管数据",
+      "level": 2,
+      "order": 3,
+      "generation": "FIELD_TABLE",
+      "fields": [
+        "casingDataTable"
+      ]
+    },
+    {
+      "key": "C1-3",
+      "no": "3",
+      "title": "本区块渗透率",
+      "level": 2,
+      "order": 4,
+      "generation": "FIELD_TEXT",
+      "fields": [
+        "permeabilityText"
+      ]
+    },
+    {
+      "key": "C1-4",
+      "no": "4",
+      "title": "邻井压裂及排采情况",
+      "level": 2,
+      "order": 5,
+      "generation": "FIELD_TEXT",
+      "fields": [
+        "neighborFracText"
+      ]
+    },
+    {
+      "key": "C1-5",
+      "no": "5",
+      "title": "历史措施情况",
+      "level": 2,
+      "order": 6,
+      "generation": "FIELD_TEXT",
+      "fields": [
+        "historyMeasureText"
+      ]
+    },
+    {
+      "key": "C1-6",
+      "no": "6",
+      "title": "效果预测",
+      "level": 2,
+      "order": 7,
+      "generation": "FIELD_TEXT",
+      "fields": [
+        "effectForecastText"
+      ]
+    },
+    {
+      "key": "C2",
+      "no": "二",
+      "title": "设计依据",
+      "level": 1,
+      "order": 8,
+      "generation": "FIELDS",
+      "fields": [
+        "fracPurposeText",
+        "designBasisText"
+      ]
+    },
+    {
+      "key": "C2-1",
+      "no": "1",
+      "title": "压裂目的",
+      "level": 2,
+      "order": 9,
+      "generation": "FIELD_TEXT",
+      "fields": [
+        "fracPurposeText"
+      ]
+    },
+    {
+      "key": "C2-2",
+      "no": "2",
+      "title": "设计依据",
+      "level": 2,
+      "order": 10,
+      "generation": "FIELD_TEXT",
+      "fields": [
+        "designBasisText"
+      ]
+    },
+    {
+      "key": "C3",
+      "no": "三",
+      "title": "压裂工程设计方案",
+      "level": 1,
+      "order": 11,
+      "generation": "MIXED"
+    },
+    {
+      "key": "C3-1",
+      "no": "1",
+      "title": "压裂层段",
+      "level": 2,
+      "order": 12,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>依据录井及钻井测井资料确定分段射孔方案，见下表所示。</p><p>本井改造井段为{#wellSectionStart}～{#wellSectionEnd}m，其中煤层段进尺{#wellSectionLength}m，采用分段射孔、分段压裂方式改造。</p>",
+      "fields": [
+        "wellSectionStart",
+        "wellSectionEnd",
+        "wellSectionLength"
+      ]
+    },
+    {
+      "key": "C3-1-1",
+      "no": "（1）",
+      "title": "分段射孔方案",
+      "level": 3,
+      "order": 13,
+      "generation": "FIELD_TABLE",
+      "fields": [
+        "fractureStageTable"
+      ]
+    },
+    {
+      "key": "C3-1-2",
+      "no": "（2）",
+      "title": "计算煤岩破碎指数",
+      "level": 3,
+      "order": 14,
+      "generation": "FIELD_IMAGE_TABLE",
+      "fields": [
+        "crushIndexFigure",
+        "crushIndexTable"
+      ]
+    },
+    {
+      "key": "C3-2",
+      "no": "2",
+      "title": "施工管柱（由下至上）",
+      "level": 2,
+      "order": 15,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>首段射孔管柱1：射孔枪+油管+射孔枪+校深短节+油管至井口。</p><p>射孔管柱2：可溶桥塞+座封推筒+分簇射孔枪+磁定位器+电缆（密闭带压射孔）。</p>"
+    },
+    {
+      "key": "C3-3",
+      "no": "3",
+      "title": "注入方式",
+      "level": 2,
+      "order": 16,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>光套管注入，套管压裂。</p>"
+    },
+    {
+      "key": "C3-4",
+      "no": "4",
+      "title": "压裂井口",
+      "level": 2,
+      "order": 17,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>采用KQ78/65-105型压裂井口，施工限压58MPa。</p>"
+    },
+    {
+      "key": "C4",
+      "no": "四",
+      "title": "压裂前各项准备",
+      "level": 1,
+      "order": 18,
+      "generation": "MIXED"
+    },
+    {
+      "key": "C4-1",
+      "no": "（一）",
+      "title": "作业队负责",
+      "level": 2,
+      "order": 19,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>1、通井：用D116mm*2.5m橄榄形通井规+油管通井至人工井底，油管用油管规通过。</p><p>2、洗井：用井筒容积2倍清水大排量反洗井，要求排量大于600L/min，待进出口水质一致、机械杂质含量小于0.2%时停泵（反复取样1L清水中机械杂质小于2mg即为合格），起出通井管柱。</p><p>3、搬运储液罐，安装压裂井口及射孔密闭装置连接施工流程管线，备水，配制压裂液及装运支撑剂，做压裂施工准备。</p><p>4、循环泵车，正常后对压裂井口、防喷器及地面管线试压，按设计试压60MPa，稳压10min压降不超过0.70MPa，不刺不漏为合格。</p><p>5、射孔：用油管将射孔枪送到射孔位置{#perforationPosition}，按照射孔方案执行，完成后按规程起出井下工具串。</p><p>6、关闭防喷管底部主闸门，开启井口的所有泵注控制闸门，按测试压裂施工泵注程序进行测试压裂施工。</p><p>7、按设计压裂施工泵注程序进行第一段压裂（第一段压裂施工期间射孔队做好第二段射孔工具连接工作）。</p><p>8、正式压裂结束后停泵测压降30min并提供测压降阶段数据（秒级）。</p><p>9、第二段下桥塞、射孔及压裂：将准备好的第二段桥塞和射孔枪放入防喷管内，吊装至井口，对接井口油壬并砸紧防喷管油壬，关闭泄压阀，起泵平衡井内压力后，打开井口的所有泵注闸门，按操作规程下放桥塞和射孔枪，到接近水平段时启动压裂泵车辅助泵送，按泵送操作施工规程施工，校深合格后，先点火座封桥塞，然后再按设计位置点火分簇射孔，起出射孔枪及电缆，关闭井口主闸门，开启井口上部闸门，开启防喷管泄压阀，放掉防喷管内压力，确定无压后，拆卸防喷管并吊装离开压裂井口区域，做投桥塞密封球准备。</p><p>10、投D65mm球密封桥塞：将桥塞密封球放入压裂井口上部闸门内，关闭压裂井口上部闸门，开启井口主闸门，让球落入井内，以2.5-3.0m3/min排量辅助泵送，预测密封球到位后，压力有所平稳后，迅速提高施工排量，按第二段压裂泵注施工程序施工。</p><p>11、重复9-10步骤，按后附压裂施工泵注程序进行各级压裂段的桥塞泵送、射孔、投球、压裂施工。</p><p>注：（1）泵送桥塞、投球、射孔操作由中油测井华北分公司指挥并负责；</p><p>（2）各段压裂施工泵注程序见设计中「各级施工主压裂泵注程序设计」。</p>",
+      "fields": [
+        "perforationPosition"
+      ]
+    },
+    {
+      "key": "C4-2",
+      "no": "（二）",
+      "title": "压裂队负责",
+      "level": 2,
+      "order": 20,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>1、压裂施工设备及工具：按设计规模配备压裂泵车、混砂车、仪表车、管汇车及配套高压管汇，具体数量以施工设计为准。</p><p>2、化工原材料准备</p><p>（1）支撑剂准备</p><p>支撑剂规格参数用量见下表。</p><p>（2）压裂液材料准备</p><p>压裂液配方：活性水+滑溜水体系。</p><p>配液要求：</p><p>（1）加入KCl过程中进行搅拌循环，保证KCl充分溶解，配液完成后罐内无沉淀。</p><p>（2）不得采用干填法配制滑溜水，降阻剂为液体，本条针对粉状降阻剂要求。</p><p>（3）各类压裂液检测指标见附表。</p>"
+    },
+    {
+      "key": "C4-3",
+      "no": "（三）",
+      "title": "山西煤层气公司负责",
+      "level": 2,
+      "order": 21,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>1、组织现场施工作业及管理。</p><p>2、现场可根据实际生产情况，进行邻井起管柱作业，安装放喷井口，防止管柱被埋，压裂施工过程中关闭周围邻井的套管阀门，做好邻井压力监测。</p>"
+    },
+    {
+      "key": "C5",
+      "no": "五",
+      "title": "压裂施工步骤",
+      "level": 1,
+      "order": 22,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>摆好压裂设备，连接施工管线，用活性水循环主压车，循环液返回大罐，管线及井口试压60MPa。按泵注程序进行压裂施工，光套管压裂，施工限压58MPa。</p>"
+    },
+    {
+      "key": "C6",
+      "no": "六",
+      "title": "施工泵注程序",
+      "level": 1,
+      "order": 23,
+      "generation": "PUMP_PROGRAM_WITH_PRETEST",
+      "boilerplate": "<p>正式压裂前进行小型压裂测试，并提供施工数据（秒级），以求取地层破裂压力、延伸压力，及时优化压裂施工参数；</p>",
+      "variants": [
+        "12方",
+        "15方"
+      ],
+      "defaultVariant": "12方",
+      "variantLabelField": "maxRate",
+      "sourceNote": "小压测试表数据来源：《小压测试.xlsx》12方 / 15方 两个 sheet，由用户在生成页面选择使用；也可在本节表格中直接编辑数值。主压裂泵注表数据来源：系统「泵注程序编写」页保存的结构化表（COMM_WB_PUMP_TABLE / COMM_WB_PUMP_ROW）。",
+      "docSectionNote": "本节对应设计文档「六、施工泵注程序」整章：先小压测试表，再逐段主压裂泵注表。",
+      "pumpParams": {
+        "maxRate": 12,
+        "riseSteps": 4,
+        "fallSteps": 3,
+        "totalFluidLimit": 2200,
+        "stepMinutes": 2,
+        "peakMinutes": 5
+      }
+    },
+    {
+      "key": "C8",
+      "no": "七",
+      "title": "压裂、射孔后施工步骤",
+      "level": 1,
+      "order": 24,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>1、顶替结束后逐级降低排量，要求每级排量降低幅度不超过1m3/min，施工压力波动不超过5MPa，每次降排量后持续观察10秒以上，待压力平稳后再继续降排量。施工压力降低至30MPa之后可选择快速降排量方式直至停泵。</p><p>2、全部层段压裂完关井，井口安装压力表观察井口压力降落情况，待压力降至闭合压力点以下时，选择油嘴进行放喷：当井口压力大于10MPa时，采用3mm油嘴放喷；当井口压力为10-5MPa时，采用5mm油嘴放喷；5-1MPa时，采用8mm油嘴放喷；小于1MPa时，油管敞放放喷。</p><p>3、放喷作业监测要求：放喷液进计量罐计量，每隔2小时观察记录放喷情况，包括时间、油嘴尺寸、井口压力、累计液量、水质表述、出灰出砂描述等。</p><p>4、井口压力为零后，下冲砂管柱进行全井段冲砂，活导锥下到每个压裂点时彻底循环后再继续下放管柱，并描述记录返出液情况及井筒沉砂体积。</p><p>5、及时下泵装抽排采。</p>"
+    },
+    {
+      "key": "C8-5",
+      "no": "（一）",
+      "title": "地质设计施工要求",
+      "level": 2,
+      "order": 245,
+      "generation": "FIELD_TEXT",
+      "fields": [
+        "operationRequirement"
+      ],
+      "note": "整节原样取自地质设计「施工要求」章（含①裂缝监测建议、②~⑧施工注意事项等 12 条）。原先该章从未被消费，属「已收集未使用」材料。"
+    },
+    {
+      "key": "C9",
+      "no": "八",
+      "title": "施工注意事项",
+      "level": 1,
+      "order": 25,
+      "generation": "MIXED"
+    },
+    {
+      "key": "C8-1",
+      "no": "1",
+      "title": "安全",
+      "level": 2,
+      "order": 26,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>（1）严格遵守QHSE的相关规定以及两项禁令。</p><p>1）含硫天然气开发安全生产禁令：严禁不按标准规范开展含硫天然气开发设计；严禁无硫化氢防护培训合格证人员上岗作业；严禁无资质、无检测手段和无防护措施的施工队伍从事含硫天然气作业及设备设施检维修；严禁无有效防护开展含硫天然气场所及设备设施巡检；严禁含硫天然气输送管道截断系统功能失效；严禁擅自停用硫化氢检测及报警系统；严禁向大气冷放空排放含硫天然气；严禁混合排放能反应生成硫化氢的含硫物质和酸性液体。</p><p>2）压裂施工作业安全生产禁令：严禁不按标准规范进行压裂设计和施工设计；严禁未经开工验收开展压裂施工作业；严禁超额定压力使用承压设备设施及部件；严禁不按规程对运行中的压裂车辆和设备加注燃油；严禁无统一指挥实施多方交叉及协同作业；严禁人员擅自进入高压区域；严禁使用未经试压检测合格的高压管汇和井口装置；严禁带压拆卸管件。</p><p>（2）压裂施工前，在压裂现场开一个全体人员参加的安全会，全面了解施工井的作业情况、基本数据，对施工可能出现的问题要有防范措施。</p><p>（3）压裂井口送往井场之前要装齐并整体试压合格，施工前四角用钢丝绳固定绷紧，并用地锚固定。</p><p>（4）压裂施工现场必须有危险、禁止入内标志。</p><p>（5）严格遵守SY/T 5289-2016《油、气、水井压裂设计与施工及效果评估方法》、Q/SY HB 0228-2018《煤层气水平井压裂设计方案规范》以及SY/T 5587.5-2018《常规修井作业规程 第5部分：井下作业井筒准备》。</p><p>（6）安全员负责阻止非工作人员进入井场，工作人员进入高压区要尽量在相对安全的地方进行工作。</p><p>（7）压裂施工时作业队要有干部和当班人员在场。</p><p>（8）压裂设备的摆放及管线连接要遵守SY/T 5289-2016相关标准。</p><p>（9）压裂队在施工前全面检查设备仪表，高压、超压保护装置必须灵敏，做到超压即停泵，确保安全施工。</p><p>（10）施工现场人员必须按要求(规定)穿戴劳保护用品。</p><p>（11）施工现场严禁烟火。</p><p>（12）施工现场成立施工领导小组，小组成员包括甲乙双方人员，施工中一旦出现特殊情况，应由领导小组成员及时协商解决（如变更设计请甲方出具书面变更设计）。</p><p>（13）施工中坚守岗位，巡回检查，发生事故参与人员应听从统一指挥。</p><p>（14）发生意外情况，施工人员要听从统一指挥，在注意人身安全的同时，采取紧急措施。</p><p>（15）压裂施工中出现砂堵迹象，应及时停砂切换压裂液处理砂堤，并降低砂比和段塞长度，待压力回落继续正常加砂。如出现砂堵，可尝试1次小排量试挤，若无法建立排量应立即开井放喷，根据放喷情况决定是否试挤，先小排量试挤，再逐步提高排量解堵。若压力过高无法完成设计加砂量，则停止施工，及时汇报，根据甲方要求进行施工。</p><p>（16）配液、施工按设计执行。</p><p>（17）录取完整、详细的施工资料和数据。</p><p>（18）严格遵守施工井场、施工车辆行驶路线说明及要求。</p>"
+    },
+    {
+      "key": "C8-2",
+      "no": "2",
+      "title": "环保及质量",
+      "level": 2,
+      "order": 27,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>（1）严格遵守QHSE的相关规定。</p><p>（2）施工、配液前，对压裂液及各类添加剂、支撑剂必须进行室内评价，确保产品合格。</p><p>（3）储液罐清洁无残存液体及杂物，压裂用水需做采样分析PH=6.0～9.0。</p><p>（4）井场要有排污池，出井液要全部进入排污池。</p><p>（5）做好防火、防爆、防污染等预防工作。</p><p>（6）严格执行当地政府的环保要求。</p><p>（7）将使用后的防渗布至有资质的当地相关部门进行回收填埋处置，并建立工业固废、危废台账及转运记录和联单。</p>"
+    },
+    {
+      "key": "C8-3",
+      "no": "3",
+      "title": "安全预案",
+      "level": 2,
+      "order": 28,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>针对压裂施工可能出现的井口刺漏、管线爆裂、砂堵、砂卡、压裂车故障、人员伤害等情况，现场成立应急小组，明确责任人与处置流程，出现异常立即停泵并按预案处置。</p>"
+    },
+    {
+      "key": "C8-4",
+      "no": "4",
+      "title": "井控要求",
+      "level": 2,
+      "order": 29,
+      "generation": "MIXED"
+    },
+    {
+      "key": "C8-4-1",
+      "no": "（1）",
+      "title": "井控提示",
+      "level": 3,
+      "order": 30,
+      "generation": "FIELD_TEXT",
+      "fields": [
+        "wellControlText"
+      ]
+    },
+    {
+      "key": "C8-4-2",
+      "no": "（2）",
+      "title": "现场井控风险提示",
+      "level": 3,
+      "order": 31,
+      "generation": "LLM",
+      "llmPrompt": "根据以下井控提示与井基本信息，生成「现场井控风险提示」4条：1）地面环境条件；2）井口有毒有害气体监测；3）施工生产状况；4）井控风险识别。要求：第2条与第4条从井控提示文本自动分析得出，第3条依据水平井分段压裂表述。只输出4条内容，每条以「1）」「2）」开头，不要额外说明。",
+      "fields": [
+        "wellControlText"
+      ]
+    },
+    {
+      "key": "C8-4-3",
+      "no": "（3）",
+      "title": "压裂井口与管线应急处置",
+      "level": 3,
+      "order": 32,
+      "generation": "TEMPLATE_TEXT",
+      "boilerplate": "<p>由于压裂施工是高压施工，施工期间如果出现高压井口或高压管线泄露或刺漏时，应及时停泵，然后关闭对应的闸门，先放压再整改，整改合格后按正常程序施工。</p><p>施工过程中要防火、防喷、防漏，同时做好周边林地、地面建筑的防火隔离工作，具体操作按照相关井控要求严格执行。</p><p>压裂井口的提供单位，必须认真检修、试压，按Q/SY 02553-2022《井下作业井控技术规范》和中石油集团公司井控管理相关规定执行。装压裂井口时，重新检查井口各部位装置的灵活性和牢固性。</p><p>压前对地面管汇及井口严格试压，达到设计试泵压力，稳压10min不刺不漏为合格。</p><p>压裂中途出现砂堵放喷返洗和压裂后放喷排液：放喷管线使用硬质管线，宜安装在当地季风的下风向，根据井场实际情况接出井口至少9m以外，通径不小于50mm。节流管汇闸门和放喷闸门距井口3m以远，放喷管线接出距井口30m以远，宜平直引出，出口为公扣并固定牢靠。</p><p>遇特殊情况需要转弯时，转弯处要用锻造120度钢制弯头或锻造高压三通，每隔10～15m用填充式基墩（或标准地锚）固定，转弯前后应在2m内用填充式基墩（或标准地锚）固定。</p><p>压裂施工后必须在压裂井口装油嘴或针型阀控制放喷。放喷时，操作闸门的人员要站在手轮的侧面，首先将内侧闸门全部打开，然后再平稳的打开外侧闸门。</p><p>施工现场要注意防火、防爆。井场设备的布局要考虑防火的安全要求，井场内严禁烟火，在进行井下作业施工时，必须设计警戒线，发电房、锅炉房等宜在井场季风的上风处，距井口原则上不小于30m且相互间距不小于20m，井场内应设置明显的风向标和防火防爆安全标志。参考标准SY/T 6355-2017《石油天然气生产专用安全标志》。</p><p>一旦发生井喷失控，应迅速停机、停车、断电，并设置警戒线，立即向上级主管部门汇报。</p><p>其他井控安全规定依照2021年华北油田煤层气与储气库事业部下发的《煤层气钻井与井下作业井控实施细则》相关内容执行。</p><p>清洁作业要求：1）配备返出液井口集流回收装置；2）具有备水作业及供液防跑冒滴漏措施；3）做到返出液固液分离再利用，固体废物回收可追溯；4）道路防尘措施：定时喷淋路面，控制车速防止尘土飞扬；5）生活、工业垃圾应分类集中回收，严禁乱弃及掩埋处理。</p><p>根据《中国石油天然气集团有限公司井控风险评估分级管理指导意见》（中油安委[2021]12号）中队伍与风险井匹配关系，应选择井控风险防控能力等级为D级及以上的施工队伍。</p>"
+    },
+    {
+      "key": "C10",
+      "no": "九",
+      "title": "附图及附表",
+      "level": 1,
+      "order": 33,
+      "generation": "FIGURES"
+    },
+    {
+      "key": "C9-1",
+      "no": "",
+      "title": "附图1  {#wellName}井录井综合图",
+      "level": 2,
+      "order": 34,
+      "generation": "SOURCE_FIGURE",
+      "locate": {
+        "titlePattern": "{#wellName}井.*录井.*图|录井综合图"
+      }
+    },
+    {
+      "key": "C9-2",
+      "no": "",
+      "title": "附图2  {#wellName}井导向图",
+      "level": 2,
+      "order": 35,
+      "generation": "SOURCE_FIGURE",
+      "locate": {
+        "titlePattern": "{#wellName}井导向图|导向图"
+      }
+    },
+    {
+      "key": "C9-3",
+      "no": "",
+      "title": "附图3  {#wellGroup}井组{#targetLayer}煤层顶面构造图",
+      "level": 2,
+      "order": 36,
+      "generation": "SOURCE_FIGURE",
+      "locate": {
+        "titlePattern": "{#wellGroup}.*构造图|顶面构造图"
+      }
+    },
+    {
+      "key": "C9-4",
+      "no": "",
+      "title": "附图4  井位部署图",
+      "level": 2,
+      "order": 37,
+      "generation": "SOURCE_FIGURE",
+      "locate": {
+        "titlePattern": "部署图|井位图"
+      }
+    },
+    {
+      "key": "C9-5",
+      "no": "",
+      "title": "附图5  {#wellName}井施工管柱示意图",
+      "level": 2,
+      "order": 38,
+      "generation": "USER_UPLOAD",
+      "attachmentType": "FIG_STRINGS"
+    },
+    {
+      "key": "C9-6",
+      "no": "",
+      "title": "附图6  井场布置图",
+      "level": 2,
+      "order": 39,
+      "generation": "USER_UPLOAD",
+      "attachmentType": "FIG_SITE"
+    },
+    {
+      "key": "C11",
+      "no": "十",
+      "title": "设计执行的标准、规定和规程",
+      "level": 1,
+      "order": 40,
+      "generation": "STANDARDS"
+    },
+    {
+      "key": "C12",
+      "no": "十一",
+      "title": "压裂液检测指标",
+      "level": 1,
+      "order": 41,
+      "generation": "FLUID_STANDARD"
+    }
+  ],
+  "standards": [
+    [
+      "SY/T 5289-2016",
+      "油、气、水井压裂设计与施工及效果评估方法"
+    ],
+    [
+      "Q/SY HB 0228-2018",
+      "煤层气水平井压裂设计方案规范"
+    ],
+    [
+      "SY/T 5587.5-2018",
+      "常规修井作业规程 第5部分：井下作业井筒准备"
+    ],
+    [
+      "SY/T 6355-2017",
+      "石油天然气生产专用安全标志"
+    ],
+    [
+      "Q/SY 02553-2022",
+      "井下作业井控技术规范"
+    ],
+    [
+      "中油安委[2021]12号",
+      "中国石油天然气集团有限公司井控风险评估分级管理指导意见"
+    ],
+    [
+      "煤层气钻井与井下作业井控实施细则",
+      "华北油田煤层气与储气库事业部，2021年"
+    ]
+  ],
+  "fluidStandards": [
+    {
+      "caption": "表 11-1  清水压裂液检测指标及参照标准",
+      "headers": [
+        "序号",
+        "检测类别",
+        "评价参数",
+        "指标"
+      ],
+      "rows": [
+        [
+          "1",
+          "基液",
+          "表观粘度(mPa·s)",
+          "≤5"
+        ],
+        [
+          "2",
+          "基液",
+          "pH值",
+          "6.0～9.0"
+        ],
+        [
+          "3",
+          "基液",
+          "机械杂质含量(mg/L)",
+          "≤2.0"
+        ],
+        [
+          "4",
+          "基液",
+          "与水配伍性",
+          "无絮凝、无沉淀"
+        ],
+        [
+          "5",
+          "基液",
+          "防膨率(%)",
+          "≥70"
+        ],
+        [
+          "6",
+          "基液",
+          "表面张力(mN/m)",
+          "≤30"
+        ],
+        [
+          "7",
+          "基液",
+          "残渣含量(mg/L)",
+          "≤100"
+        ]
+      ]
+    },
+    {
+      "caption": "表 11-2  滑溜水压裂液检测指标及参照标准",
+      "headers": [
+        "序号",
+        "检测类别",
+        "评价参数",
+        "指标"
+      ],
+      "rows": [
+        [
+          "1",
+          "基液",
+          "表观粘度(mPa·s)",
+          "≤10"
+        ],
+        [
+          "2",
+          "基液",
+          "pH值",
+          "6.0～9.0"
+        ],
+        [
+          "3",
+          "基液",
+          "降阻率(%)",
+          "≥50"
+        ],
+        [
+          "4",
+          "基液",
+          "防膨率(%)",
+          "≥70"
+        ],
+        [
+          "5",
+          "基液",
+          "表面张力(mN/m)",
+          "≤30"
+        ],
+        [
+          "6",
+          "基液",
+          "残渣含量(mg/L)",
+          "≤100"
+        ],
+        [
+          "7",
+          "基液",
+          "与地层水配伍性",
+          "无絮凝、无沉淀"
+        ]
+      ]
+    }
+  ],
+  "pumpProgram": {
+    "stages": [
+      "前置液",
+      "携砂液",
+      "顶替液"
+    ],
+    "columns": [
+      "序号",
+      "阶段",
+      "净液量(m3)",
+      "砂浓度(kg/m3)",
+      "砂比(%)",
+      "砂量(m3)",
+      "累积砂量(m3)",
+      "砂液量(m3)",
+      "排量(m3/min)",
+      "阶段时间(min)",
+      "备注",
+      "支撑剂"
+    ],
+    "formula": "①各台阶排量 = round((最高排量/台阶数/0.5)x台阶序号, 0)x0.5；②各台阶时间默认2分钟，最高排量阶段默认5分钟（不少于2分钟）；③校验 排量加和x2 与总液量上限，若超出则依次按x1.5、x1 调整；④用剩余总液量扣除最大排量段后分配其余台阶，剩余液量大则最大排量时间取5分钟，否则 剩余液量/最大排量 确定最大排量时间"
+  },
+  "perforationOptimization": {
+    "title": "第5点：分段射孔方案智能生成",
+    "overview": "将原来直接从地质设计压裂点参数表整表提取，升级为智能优化计算",
+    "inputs": {
+      "required": {
+        "sourceDoc": "地质设计文档（提取压裂点参数表）"
+      },
+      "optional": {
+        "mseFile": "机械比能曲线（MSE），xlsx/docx格式，需含MD列和MSE值列",
+        "casingCollarFile": "套管接箍数据，xlsx/docx格式，需含深度列",
+        "totalHydrocarbonFile": "全烃值数据，xlsx/docx/pdf格式，需含MD列和全烃值列",
+        "gammaFile": "伽马曲线，xlsx/docx格式，需含MD列和GR值列"
+      }
+    },
+    "algorithm": {
+      "phase1_structure": "基于地质设计MD区间生成段簇结构",
+      "phase2_optimization": "MSE曲线约束+全烃值优化簇顶深，±5m浮动范围",
+      "phase3_packer": "封隔器位置=簇顶深+20，避让套管接箍≥2m",
+      "phase4_template": "射孔方向/方式按模板制式（全程固井/半程固井/滑套压裂）"
+    },
+    "constraints": {
+      "mseThreshold": "默认10，可配置",
+      "maxShift": "默认±5m，可配置",
+      "avoidDistance": "默认2m，可配置",
+      "fallback": "无可优化MSE点时退回原始地质设计MD"
+    },
+    "outputs": {
+      "clusters": "优化后段簇列表",
+      "adjustSummary": "{ mseOptimized: number, collarAvoided: number, unchanged: number }",
+      "packerSummary": "{ total: number, adjusted: number }",
+      "warnings": "警告信息列表"
+    }
+  },
+  "preTestProgram": {
+    "title": "压前测试（小压测试）泵注程序模板",
+    "description": "两套内置模板，由用户在生成页面选择；选择后整表写入设计文档对应章节。",
+    "columns": [
+      "序号",
+      "阶段",
+      "子阶段",
+      "净液量(m3)",
+      "套管排量(m3/min)",
+      "阶段时间(min)",
+      "压裂液"
+    ],
+    "columnWidths": {
+      "净液量(m3)": 70,
+      "套管排量(m3/min)": 90,
+      "阶段时间(min)": 80
+    },
+    "variants": {
+      "12方": {
+        "key": "12方",
+        "label": "12方",
+        "maxRate": 12,
+        "totalFluid": 100,
+        "totalTime": 81,
+        "rows": [
+          {
+            "no": 1,
+            "stage": "阶梯升排量",
+            "sub": "阶段1",
+            "fluid": 2,
+            "rate": 1,
+            "minutes": 2,
+            "liquid": "活性水"
+          },
+          {
+            "no": 2,
+            "stage": "",
+            "sub": "阶段2",
+            "fluid": 4,
+            "rate": 2,
+            "minutes": 2,
+            "liquid": "活性水"
+          },
+          {
+            "no": 3,
+            "stage": "",
+            "sub": "阶段3",
+            "fluid": 6,
+            "rate": 3,
+            "minutes": 2,
+            "liquid": "活性水"
+          },
+          {
+            "no": 4,
+            "stage": "",
+            "sub": "阶段4",
+            "fluid": 4,
+            "rate": 4,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 5,
+            "stage": "",
+            "sub": "阶段5",
+            "fluid": 5,
+            "rate": 5,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 6,
+            "stage": "",
+            "sub": "阶段6",
+            "fluid": 6,
+            "rate": 6,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 7,
+            "stage": "",
+            "sub": "阶段7",
+            "fluid": 8,
+            "rate": 8,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 8,
+            "stage": "",
+            "sub": "阶段8",
+            "fluid": 10,
+            "rate": 10,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 9,
+            "stage": "稳定排量",
+            "sub": "阶段1",
+            "fluid": 36,
+            "rate": 12,
+            "minutes": 3,
+            "liquid": "活性水"
+          },
+          {
+            "no": 10,
+            "stage": "阶梯降排量",
+            "sub": "阶段1",
+            "fluid": 5,
+            "rate": 10,
+            "minutes": 0.5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 11,
+            "stage": "",
+            "sub": "阶段2",
+            "fluid": 4,
+            "rate": 8,
+            "minutes": 0.5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 12,
+            "stage": "",
+            "sub": "阶段3",
+            "fluid": 3,
+            "rate": 6,
+            "minutes": 0.5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 13,
+            "stage": "",
+            "sub": "阶段4",
+            "fluid": 2,
+            "rate": 4,
+            "minutes": 0.5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 14,
+            "stage": "",
+            "sub": "阶段5",
+            "fluid": 5,
+            "rate": 1,
+            "minutes": 5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 15,
+            "stage": "测压降",
+            "sub": "",
+            "fluid": null,
+            "rate": null,
+            "minutes": 60,
+            "liquid": ""
+          }
+        ]
+      },
+      "15方": {
+        "key": "15方",
+        "label": "15方",
+        "maxRate": 15,
+        "totalFluid": 108,
+        "totalTime": 80,
+        "rows": [
+          {
+            "no": 1,
+            "stage": "阶梯升排量",
+            "sub": "阶段1",
+            "fluid": 2,
+            "rate": 1,
+            "minutes": 2,
+            "liquid": "活性水"
+          },
+          {
+            "no": 2,
+            "stage": "",
+            "sub": "阶段2",
+            "fluid": 4,
+            "rate": 2,
+            "minutes": 2,
+            "liquid": "活性水"
+          },
+          {
+            "no": 3,
+            "stage": "",
+            "sub": "阶段3",
+            "fluid": 6,
+            "rate": 3,
+            "minutes": 2,
+            "liquid": "活性水"
+          },
+          {
+            "no": 4,
+            "stage": "",
+            "sub": "阶段4",
+            "fluid": 4,
+            "rate": 4,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 5,
+            "stage": "",
+            "sub": "阶段5",
+            "fluid": 6,
+            "rate": 6,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 6,
+            "stage": "",
+            "sub": "阶段6",
+            "fluid": 9,
+            "rate": 9,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 7,
+            "stage": "",
+            "sub": "阶段7",
+            "fluid": 12,
+            "rate": 12,
+            "minutes": 1,
+            "liquid": "活性水"
+          },
+          {
+            "no": 8,
+            "stage": "稳定排量",
+            "sub": "阶段1",
+            "fluid": 45,
+            "rate": 15,
+            "minutes": 3,
+            "liquid": "活性水"
+          },
+          {
+            "no": 9,
+            "stage": "阶梯降排量",
+            "sub": "阶段1",
+            "fluid": 6,
+            "rate": 12,
+            "minutes": 0.5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 10,
+            "stage": "",
+            "sub": "阶段2",
+            "fluid": 4.5,
+            "rate": 9,
+            "minutes": 0.5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 11,
+            "stage": "",
+            "sub": "阶段3",
+            "fluid": 3,
+            "rate": 6,
+            "minutes": 0.5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 12,
+            "stage": "",
+            "sub": "阶段4",
+            "fluid": 1.5,
+            "rate": 3,
+            "minutes": 0.5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 13,
+            "stage": "",
+            "sub": "阶段5",
+            "fluid": 5,
+            "rate": 1,
+            "minutes": 5,
+            "liquid": "活性水"
+          },
+          {
+            "no": 14,
+            "stage": "测压降",
+            "sub": "",
+            "fluid": null,
+            "rate": null,
+            "minutes": 60,
+            "liquid": ""
+          }
+        ]
+      }
+    },
+    "notes": [
+      "1、降排量最后一个阶段，稳定泵注至压力曲线趋于平稳或者出现上升趋势时，即可停泵测压降。",
+      "2、最高测试排量下，稳定注入3分钟。",
+      "3、测试压裂过程中若井口压力超过限压，可适当调整最高测试排量。"
+    ]
+  }
+}

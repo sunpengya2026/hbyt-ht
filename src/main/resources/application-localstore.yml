@@ -1,0 +1,37 @@
+# ============================================================
+# 本地存储 profile（2026-11-21 新增）
+#
+# 用途：本机开发/调试时，把上传文件落到本地磁盘，不访问文档中心。
+#
+# 启动（推荐写成一行，注意 unset LOCAL_DEBUG）：
+#   unset LOCAL_DEBUG && mvn spring-boot:run \
+#     -Dspring-boot.run.arguments="--spring.profiles.active=localstore --server.port=8080"
+#   或打包后：java -jar app.jar --spring.profiles.active=localstore
+#
+# ⚠️ 本文件「只覆盖存储相关配置」，不动数据源 —— 达梦连接照常用 application.yml 的。
+# ⚠️ 不要用 `local` 这个 profile 名：application-local.yml 会把数据源换成
+#    H2 内存库（jdbc:h2:mem:testdb），达梦连接直接失效，所有表查询都会报错。
+# ⚠️ 一定要 unset LOCAL_DEBUG：该环境变量会让应用去绑 55927（IDE 调试端口），
+#    而本文件里的 server.port 会被它顶掉 → 报 Port 55927 already in use 启动失败。
+#
+# 生产安全：即使有人误把 localstore 打到生产，application.yml 里
+#   doc-center.storage-mode-by-profile 的 prod 硬拦截仍会强制回文档中心
+#   （DocCenterProperties#effectiveLocalMode 第一优先级判断 profile 含 prod）。
+# ============================================================
+
+server:
+  # 与主配置保持一致，避免本地起的实例端口漂移
+  port: 8080
+
+doc-center:
+  # 强制本地磁盘存储，不访问网络
+  storage-mode: local
+  # 本地落盘目录（建议绝对路径；相对路径会落在后端进程的工作目录下）
+  local-store-dir: D:/data/attachments
+  # 远端不可达时是否降级本地 —— 保持 false：
+  #   宁可报错，也不要让用户以为文件进了文档中心、实际躺在某台机器磁盘上
+  fallback-on-unreachable: false
+
+logging:
+  level:
+    com.scyy.report.engine.service.DocCenterService: DEBUG

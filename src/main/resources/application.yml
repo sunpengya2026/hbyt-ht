@@ -1,0 +1,506 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    # 发布形态：https://www.hbepicp.petrochina/api/report-processing-engine-service/v1/...
+    # 即网关把 /api/** 转发到本服务的 context-path /api/report-processing-engine-service。
+    # 不同环境（本地/K8s/其他网关）若前缀不同，用环境变量 SERVER_CONTEXT_PATH 覆盖，
+    # 不用改代码重新打包。
+    context-path: ${SERVER_CONTEXT_PATH:/api/report-processing-engine-service}
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  tomcat:
+    uri-encoding: UTF-8
+    # 反代场景下信任 X-Forwarded-* 头，保证后端生成的回调/跳转地址是外网地址
+    remoteip:
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+
+spring:
+  application:
+    name: report-processing-engine
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+  # Jackson 配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+
+  # 关闭 SQL 脚本初始化（否则启动时强制取连接，DB 不通会导致启动失败）
+  sql:
+    init:
+      mode: never
+
+  # 数据源配置 (达梦 DM8)
+  datasource:
+    driver-class-name: dm.jdbc.driver.DmDriver
+    # [安全清理-中风险] 原内网 JDBC 地址/账号已删除
+    # url: jdbc:dm://10.188.57.44:5236
+    # username: EISC
+    url: ${DB_URL:}
+    username: ${DB_USERNAME:}
+    # [安全清理] 原明文数据库口令已删除
+    password: ${DB_PASSWORD:}
+    hikari:
+      minimum-idle: 0
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      max-lifetime: 1800000
+      connection-timeout: 3000
+      # 池初始化失败不阻断启动（DB 不通时模板查询走内置模板兜底）
+      initialization-fail-timeout: -1
+      pool-name: DM-HikariCP
+
+  # Redis 配置
+  redis:
+    host: mx-redis
+    port: 6379
+    # [安全清理] 原明文 Redis 口令已删除
+    password: ${REDIS_PASSWORD:}
+    timeout: 10000
+    database: 0
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+
+  # MyBatis 配置
+  mybatis:
+    mapper-locations: classpath:mapper/**/*.xml
+    type-aliases-package: com.scyy.report.engine.model
+    configuration:
+      map-underscore-to-camel-case: true
+      default-fetch-size: 100
+      default-statement-timeout: 30
+
+# OCR 服务配置
+ocr:
+  service:
+    enabled: false
+    url: http://localhost:8088
+    timeout: 60000
+
+  # 文件上传配置
+
+  # Nacos 配置 (已移除)
+
+# ============================================
+# 大模型 (LLM) 配置
+# ============================================
+llm:
+  enabled: true
+  # 昆仑大模型 AI 代理地址（含 /v1 后缀，LLMService 自动拼接端点路径）
+  base-url: https://e.cnpc.com.cn/klzm-ai-proxy/v1
+  # [安全清理] 原 LLM api-key 已删除
+  api-key: ${LLM_API_KEY:}
+  # ================= 协议与模型（2026-11-15 实测重写） =================
+  # 网关三个端点对模型的开放是**互斥**的，不存在「随便挑一个都能用」：
+  #
+  #   端点                        deepseek-v4.1-flash      qwen3.8-max
+  #   /v1/chat/completions        403 forbidden model      200 ✅
+  #   /v1/responses               200 ✅                   403 forbidden model
+  #   /anthropic/v1/messages      400 no models available  400（整体不可用）
+  #
+  # 性能（同题连测 3 次，「前置液的作用」）：
+  #           短问答                长文本(~700字)      reasoning 占比
+  #   deepseek  2.600/2.645/2.696s   9.19s (out=1108)    86/128、580/1108
+  #   qwen      7.6/11.7/15.7s       20.14s (out=695)    588/624、444/476、227/695
+  #   ⇒ deepseek 快 2~4 倍，三次抖动仅 0.1s（qwen 从 7.6 抖到 15.7，翻倍），
+  #     输出还多 59%，故默认走 responses + deepseek。
+  #
+  # api 可选 chat / responses。切 chat 会自动改用 chat-model，反之亦然
+  # （见 LLMProperties.modelForCurrentApi），不会出现「改了协议模型对不上 → 403」。
+  # ⚠️ 注意：python-skills 只实现了 chat 协议，TextSkillFacade 里固定下发 chat 模型，
+  #    不跟本开关走 —— 否则 Python 侧会拿 deepseek 打 chat 端点，必然 403。
+  api: responses
+  responses-model: deepseek-v4.1-flash
+  chat-model: qwen3.8-max
+  # responses 遇 403/404/400-forbidden 时自动降级到 chat + chat-model。
+  # 只在「协议不支持」时降级；超时不降级（否则慢一次变慢两遍）。
+  fallback-to-chat: true
+  temperature: 0.7
+  # deepseek 会先输出 reasoning；若预算被思考吃光则 status=incomplete 且正文为空，
+  # LLMService 会自动翻倍预算重试一次。
+  #
+  # 🔴 2026-11-22 由 8192 提到 32768，依据是实测 usage，不是猜测：
+  #   usage = {"output_tokens":6460, "output_tokens_details":{"reasoning_tokens":6200}}
+  #   ⇒ 推理吃掉 6200，正文只剩 260 token；46 次调用中 6 次直接
+  #     status=incomplete + output_text=null + reasoning_text len=12029。
+  #   8192 的预算对这个模型来说「装完思考就不剩什么」，
+  #   症状是「章节正文 200~300 字」「表格只有表头没有数据行」。
+  # 若网关对上限有硬限制会返回 400，LLMService 会按原值降级重试一次并打 WARN。
+  max-tokens: 32768
+  # 单次 HTTP 调用的耐心。实测最慢 20s（qwen 长文本），留 4.5 倍余量。
+  # 2026-11-15 由 180000 收到 90000 —— 依据是本节实测数据，不是猜测。
+  timeout: 90000
+  # 内网代理证书由 CNPC 企业 CA 签发，根证书不在 JDK cacerts 内 →
+  # JDK 默认握手抛 PKIX path building failed。仅对内网域名放宽校验。
+  # 多个域名用逗号分隔；LLMService 只对 base-url 的主机名做匹配。
+  trust-all-certs: true
+  insecure-hosts: e.cnpc.com.cn,aiproxy.hbytfly.petrochina
+
+# 章节级 LLM 生成超时（毫秒）。
+# 与上面的 llm.timeout 不是一回事：llm.timeout 是单次 HTTP 调用的耐心，
+# section-llm.timeout-ms 是「整条 41 节点流水线愿意为一个章节等多久」。
+# 实测（2026-11-09）：其余 40 个节点 0.29 秒跑完，只有 generation=LLM 的
+# 「现场井控风险提示」卡了 90 秒（网关硬断开）。超时后该章节降级为
+# 「待人工补充」占位，流水线继续，不再卡死整篇。
+# retries 是「不含首次」的额外次数：1 表示最多两轮。
+#
+# ⚠️ 2026-11-15 由 120000 收到 60000。上一版把它从 25 秒放大到 120 秒，
+#    依据是「实测一次成功调用 105 秒」。同一天复测发现该依据已失效：
+#      同一网关、同一台机器、同一把 Key，实测耗时
+#        qwen3.8-max       短问答 7.6 / 11.7 / 15.7s，长文本 20.1s
+#        deepseek-v4.1-flash 短问答 2.6 / 2.6 / 2.7s，长文本 9.2s
+#      即网关已大幅提速，最慢也只有 20 秒。120 秒的预算意味着
+#      「用户白白多等 100 秒才看到占位」，没有任何收益。
+#    现在 60 秒 = 最慢 20 秒 × 3 倍余量，够扛网络抖动与超长章节。
+#    注意 retries=1 时最坏是 60+1.5+60 ≈ 2 分钟（原来是 4 分钟）。
+#    🔴 改这里必须同步改下面 py-skill.read-timeout-ms（见其注释）。
+agent:
+  section-llm:
+    timeout-ms: 60000
+    retries: 1
+    retry-backoff-ms: 1500
+
+# ============================================
+# Python 技能服务（可选增强层）
+# ============================================
+# 定位：把「计算密集 / 生态依赖强」的技能下沉到 Python，Java 通过 HTTP 调用。
+# 启动方式（在 python-skills 目录下）：
+#     python -m uvicorn app.main:app --host 127.0.0.1 --port 5001
+#
+# ⚠️ 默认全关（enabled=false）。关掉后行为与本功能上线前**完全一致**，
+#    这是刻意的：Python 服务没部署时绝不能影响任何既有功能。
+#
+# ⚠️ 打开前先确认：
+#   1. Python 服务已启动，curl http://127.0.0.1:5001/health 返回 healthy
+#   2. 线上环境**不启用**（Python 服务只在开发机/内网跑，生产不加这层）
+#
+# ⚠️ 只想临时验证、不想改这个文件时，用启动参数覆盖（优先级高于本文件）：
+#     --py-skill.enabled=true --py-skill.skills.curve=true --py-skill.skills.text=true
+#
+# ⚠️ text 技能的超时口径：
+#    Python 侧预算取 section-llm.timeout-ms - 5 秒（现在是 55 秒）。
+#    2026-11-15：旧的「实测 105 秒」依据已失效，实测最慢 20 秒（详见 section-llm 注释），
+#    55 秒 = 20 × 2.75 倍余量，够用。若日后把 timeout-ms 调回 30 秒以下，
+#    text 技能会自动拒绝执行并回退 Java 实现（不会死等，也不会静默假成功）。
+py-skill:
+  enabled: false
+  base-url: http://127.0.0.1:5001
+  connect-timeout-ms: 2000
+  # ⚠️ 必须 > text 技能的 LLM 预算（= section-llm.timeout-ms - 5 秒 = 55 秒）。
+  # 写成 30 秒的话：Python 那边还在等 LLM，Java 已经 read timeout 断开 →
+  # 每次都是「Python 白跑一遍 + Java 记一次 infraFail + 章节照样占位」，
+  # 最坏情况还能凑满 3 次失败把技能熔断掉。留 15 秒余量给传输与序列化。
+  # 🔴 三个数必须联动改：llm.timeout(90s) > section-llm.timeout-ms(60s)，且本值(75s)
+  #    > 55s。只改一个就会出现「Python 白跑 + Java 断开 + 记 infraFail」。
+  read-timeout-ms: 75000
+  # true 时一次失败即熔断 60 秒，期间不再等待超时
+  fail-fast: false
+  skills:
+    # 煤岩破碎指数 / 曲线解析增强（分段统计、异常点检测）
+    curve: true
+    # LLM 章节文本生成（现场井控风险提示）
+    text: true
+    # 模板批注归一化：剔除字体字号类噪声批注、把口语批注补成可执行指令。
+    # 纯文本规则 + 词表，毫秒级返回，不调 LLM，失败自动退回原始批注。
+    annotation: true
+
+# ============================================
+# DeerFlow 配置 (混合架构)
+# ============================================
+deerflow:
+  enabled: true
+  host: localhost
+  port: 8000
+  base-url: http://localhost:8000
+  connect-timeout: 5000
+  read-timeout: 30000
+
+# ============================================
+# 数据库自然语言查询配置
+# ============================================
+db-query:
+  # 最大返回行数
+  max-rows: 1000
+  # SQL生成超时(秒)
+  sql-generate-timeout: 30
+  # 查询超时(秒)
+  query-timeout: 60
+  # 是否启用危险SQL检测
+  enable-sql-guard: true
+  # Schema缓存过期时间(分钟)
+  schema-cache-minutes: 30
+
+# ============================================
+# WebSocket 配置
+# ============================================
+websocket:
+  # STOMP 端点
+  endpoint: /ws
+  # 主题前缀
+  topic-prefix: /topic
+  # 用户前缀
+  user-prefix: /user
+  # 心跳间隔 (ms)
+  heartbeat: 25000
+
+# ============================================
+# 日志配置
+# ============================================
+logging:
+  level:
+    root: INFO
+    com.scyy.report.engine: DEBUG
+    com.scyy.report.engine.feign: DEBUG
+    org.springframework.web.socket: DEBUG
+
+# ============================================
+# 文档中心（数据湖 FSS）配置
+# 参数名与文档中心接口一致：host / client_id / client_secret / parentDirCode
+# ============================================
+doc-center:
+  enabled: true
+  # 文档中心地址（生产）
+  host: http://zt.prd.hbyt.petrochina
+  # 应用 ID
+  client_id: 356ffa40-af7d-4bef-a86e-e7e872b7a50c
+  # 应用密钥
+  # [安全清理] 原 client_secret 已删除
+  client_secret: ${DOC_CENTER_CLIENT_SECRET:}
+  # 上传目标文件夹（EISC_HB01 EISC华北01）
+  parentDirCode: ttae4mywityq4addno7ltaz2
+  # 数据区域标识
+  dataRegion: ZB
+  # 接口路径
+  oauthPath: /uaa/oauth/token
+  uploadConfigPath: /sys/file/s3/uploadConfig.json
+  uploadPath: /sys/file/_upload.json
+  downloadPath: /sys/file/
+  deletePath: /sys/file/_delete
+  # 超时（毫秒）：大文件上传需要放宽读超时
+  connectTimeout: 5000
+  readTimeout: 120000
+  # ============================================================
+  # 存储模式（2026-11-21 新增）
+  #   remote -> 只用文档中心，失败即如实报错，绝不落本地
+  #   local  -> 只用本地磁盘，不访问网络（等价于旧 mock=true）
+  #   auto   -> 按运行环境自动判断（默认）
+  #
+  # auto 的判定顺序：
+  #   1) profile 含 prod/production      -> remote（生产硬拦截，永不落本地）
+  #   2) profile 含 local/dev/develop    -> local
+  #   3) 都没有                           -> 看下面 mock 开关
+  #
+  # 线上部署无需任何操作（profile 带 prod 即走文档中心）；
+  # 本机调试三选一（推荐 a）：
+  #   a) 用自带的 localstore profile —— 只改存储，不动数据源：
+  #        unset LOCAL_DEBUG && mvn spring-boot:run \
+  #          -Dspring-boot.run.arguments="--spring.profiles.active=localstore --server.port=8080"
+  #      （配置见 application-localstore.yml，落盘目录 D:/data/attachments）
+  #   b) 命令行临时指定：--doc-center.storage-mode=local --doc-center.localStoreDir=D:/data/attachments
+  #   c) 或不带参数、只把下面的 mock 改成 true
+  # ⚠️ 不要用 --spring.profiles.active=local 来切本地文件，
+  #    那个 profile 会把数据源覆盖成 H2 内存库，达梦连接直接失效。
+  # ============================================================
+  storageMode: auto
+  # 是否允许按 profile 自动切换。生产请保持 true 作为误配兜底；
+  # 若要彻底锁死文档中心，设为 false 且 storageMode=remote
+  storageModeByProfile: true
+  # 判定为「本地开发」的 profile 名（逗号分隔）
+  localProfiles: local,dev,develop,dev-local
+
+  # 兼容开关：storageMode=auto 且无匹配 profile 时由它兜底。
+  # 内网不可达时置 true，文件落本地磁盘；生产必须 false
+  mock: false
+  # 本地（或降级）存储目录。支持绝对路径，如 D:/data/attachments
+  localStoreDir: ./tmp/doc-center-store
+  # 网络不可达（UnknownHost/拒绝连接/超时/5xx）时是否降级为本地存储。
+  # 2026-11-10：**默认关闭**。业务决策是「上传失败就明确报错让用户重试」，
+  # 因为静默落本地会让用户以为存进了文档中心，而文件其实在服务器临时目录，
+  # 重启/重新部署即丢，事后极难追查。
+  # 本机联调需要打开时用命令行参数，不要改本文件、也不要激活 local profile：
+  #   bash tmp/run_backend.sh --doc-center.fallbackOnUnreachable=true
+  # （application-local.yml 会把数据源覆盖成 H2 内存库，激活后达梦连接直接失效）
+  fallbackOnUnreachable: false
+
+# ============================================
+# 知识库后端选择
+#   omnirag  -> OmniRAG Public API V1（当前启用，2026-11-10 切换）
+#   ragflow  -> 原 RagFlow（Embedding 不可用，已停用）
+# 切换只需改这一行 + 确认对应 provider 的配置块已填好；
+# 上层 service / controller / 前端接口均无需改动。
+# ============================================
+knowledge:
+  # ============================================================
+  # 【2026-11-15 20:30 业务决策】本地 + 线上统一切回 RagFlow
+  #   控制台：https://ragflow-teyauvvq.hbytfly.petrochina/
+  #   账号：sunpengya@cnpc.com.cn / ***REMOVED***
+  #
+  # 切回原因（对比 OmniRAG）：
+  #   1. OmniRAG 服务账号零授权（c94c4931 / 8312e7e0 均 403），列库为空；
+  #   2. OmniRAG 在 11.11.183.209:18080，线上服务器跨网段访问不通，
+  #      需要运维开通出方向策略，落地周期不可控；
+  #   3. RagFlow 本机实测 131ms 可达，现有 API Key 有效（nickname=sunpengya，
+  #      正是上面那个账号签发的），retrieval 返回 code:0 且有真实 chunks。
+  #
+  # ⚠️ 注意：代码调 API 只用 ragflow.api-key（Bearer），
+  #    网页账号密码登录拿的是 session cookie，不能调 /api/v1。
+  #    账号密码仅用于登录控制台排查/重新生成 Key。
+  # ============================================================
+  provider: ragflow
+  # 启动自检（ApplicationRunner，在服务就绪前跑一次，只打日志不改状态）
+  #   enabled=false 可整段关闭；retries 是「首次失败后的重试次数」
+  #   线上跨网段超时约 15s，retries=1 → 最坏阻塞约 32s，可接受。
+  startup-check:
+    enabled: true
+    retries: 1
+
+# ============================================
+# OmniRAG 知识库配置（Public API V1）—— 当前启用的 provider
+#   网页后台：http://11.11.183.209:18080/omnirag/   账号已脱敏
+#   - base-url 是服务器根地址，不含 /api/v1，也不含网页前缀 /omnirag
+#   - api-key 形如 omr_xxx，只能用于 API；网页后台的用户名密码登录拿的是
+#     session cookie，不能调用 /api/v1
+#   - Key 有 scope 不代表能访问数据：必须把知识库授权给签发该 Key 的调用方账号
+#     （POST /api/admin/service-accounts/{id}/grants），否则列库为空
+# ============================================
+omnirag:
+  enabled: true
+  # [安全清理-中风险] 原内网 OmniRAG 地址已删除
+  # base-url: http://11.11.183.209:18080
+  base-url: ${OMNIRAG_BASE_URL:}
+  # [安全清理] 原 OmniRAG api-key 已删除
+  api-key: ${OMNIRAG_API_KEY:}
+  # 工作台「压裂知识库」（留空则按 workbench-kb-name 自动探测）
+  workbench-kb-id: c94c4931-eaa6-43b4-8ba7-ac573be40a06
+  workbench-kb-name: 压裂知识库
+  # 额外展示的知识库（即使不在 Key 授权范围内也尝试拉详情）
+  #   钻井知识库: 8312e7e0-e64a-4f0f-99bf-1801dad041f0
+  kb-ids: c94c4931-eaa6-43b4-8ba7-ac573be40a06,8312e7e0-e64a-4f0f-99bf-1801dad041f0
+  # 单次检索返回片段数（服务端上限 50）
+  top-k: 8
+  # 上传后等待解析完成；解析失败会直接把失败原因抛给前端
+  wait-for-import: true
+  import-timeout-seconds: 180
+  connect-timeout-ms: 15000
+  socket-timeout-ms: 180000
+
+# ============================================
+# RagFlow 知识库配置 —— 备用 provider（2026-11-15 起本市/线上统一走 OmniRAG）
+#   控制台：https://ragflow-teyauvvq.hbytfly.petrochina/
+#   控制台登录账号已脱敏
+#   注意：代码调 API 只用下面的 api-key（Bearer），不走账号密码登录。
+#   账号密码若失效，去控制台「用户设置 → API」重新生成 Key 覆盖 api-key。
+#
+#   保留原因：OmniRAG 若因网络/服务问题不可用，改 knowledge.provider: ragflow
+#   即可立即切换，无需改代码。
+#
+#   ⚠️ 本服务用的是自签名证书（非公共 CA 签发）。Java 默认信任库不认，
+#      会抛 SunCertPathBuilderException: unable to find valid certification path。
+#      [安全清理-中风险] TrustAllStrategy / NoopHostnameVerifier 已从 RagFlowService 删除，需正确配置 CA/证书。
+# ============================================
+ragflow:
+  enabled: true
+  # RagFlow 服务地址（根地址，代码内部拼 /api/v1/...）
+  # [安全清理-中风险] 原 RagFlow 地址已删除
+  # base-url: https://ragflow-teyauvvq.hbytfly.petrochina
+  base-url: ${RAGFLOW_BASE_URL:}
+  # API Key（Bearer Token 认证）
+  # [安全清理] 原 RagFlow api-key 已删除
+  api-key: ${RAGFLOW_API_KEY:}
+  # 推荐问题（问答浮窗默认问题）最多扫多少份文档。
+  # 太小 → 抽样偏离库的真实画像（曾因只扫前 30 份，给纯钻井库推荐「压裂有哪些要求」）；
+  # 400 在 278 份的河套库上实测约 1s，跨库也只统计文档名，仍是秒级。
+  suggest-max-docs: 400
+  # 目标知识库 ID（逗号分隔，留空则自动探测）
+  # 河套盆地: d12674466a1811f1abf02590af2f2de6   doc=276  chunk=7131  ← 主力库
+  # 二连盆地: cdc0a846920711f1841db586463f71ed   doc=25   chunk=116
+  # 油气集输: ac8e7cd6c45011f18cc711d1baa48c6d   doc=3    chunk=12
+  dataset-ids: d12674466a1811f1abf02590af2f2de6,cdc0a846920711f1841db586463f71ed,ac8e7cd6c45011f18cc711d1baa48c6d
+  # 工作台「压裂文档」默认知识库（留空则按名称自动探测）
+  #   ===== 2026-11-15 14:1x 结论修正（此前记录的「数据集 llm_id 绑定坏了」不准确）=====
+  #   实测三步对照实验：
+  #     ① 压裂库 12 份文档解析 → 全部 FAIL：Fail to bind embedding model: Connection error
+  #     ② 把同一份「长平110井压裂地质设计0410.docx」在【河套盆地】库触发解析
+  #        → 正常进入 RUNNING / progress 0.7（Start to parse 已过绑定环节）
+  #     ③ 新建一个全新数据集（默认配置）上传同一份文档再解析
+  #        → 同样 FAIL，报一模一样的错
+  #   三条合起来说明：**不是某个库坏了，是本实例的 embedding 服务当前整体不可用**。
+  #   河套库 chunk=7131 是历史遗留（服务还通时解析的），不能作为「模型可用」的证据。
+  #   另：数据集 language 默认是 English（实例级默认），压裂库就是被建成 English 的；
+  #       事后改成 Chinese 并重解析仍失败 —— 因为失败点在绑定模型，早于分词。
+  #   ⇒ 代码侧已加「空库自动回退」：配置指向压裂库，但它 chunk=0 时自动回退到有切片的库
+  #     （RagFlowService.fallbackIfEmpty，打 WARN 不静默降级）。
+  #   ⇒ 待管理员在 RagFlow 控制台修复 embedding 模型（模型提供商/默认模型）并完成解析后，
+  #     这里无需再改，回退逻辑会自动失效、直接使用压裂库。
+  workbench-dataset-id: 39b974aacc8811f1914665f678bbd6ae
+  workbench-dataset-name: 压裂知识库
+  # 相似度阈值
+  similarity-threshold: 0.1
+  # 向量相似度权重 (0~1)
+  vector-similarity-weight: 0.3
+  # 知识库智能问答：走 RagFlow /api/v1/retrieval 向量召回。
+  #   历史注释说「Embedding 模型不可用、retrieval 整体不可用」，该判断
+  #   已于 2026-11-14 实测推翻：retrieval 返回 code:0 且有真实 chunks。
+  #   ⚠️ 此项必须为 true，否则 KnowledgeQaService.retrieve() 会走
+  #      retrieveLocal() 本地词匹配，用不上库里已切好的分块。
+  retrieval-enabled: true
+  # 本地检索（向量召回失败时的兜底）：单块目标字数 / 单文档最多提交给模型的块数
+  local-chunk-size: 700
+  local-chunk-overlap: 100
+  # 单次提问最多提交给模型的上下文块数、上下文总字数上限
+  qa-top-k: 6
+  qa-context-chars: 9000
+
+# ============================================
+# 管理端点
+# ============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  health:
+    redis:
+      enabled: false
+
+# ============================================
+# 认证配置
+# ============================================
+# 当前项目对外发布，采用免登录：不做登录校验，前端直接进入首页。
+# 所有业务接口本身不校验 token，因此 enabled=false 时全链路无需登录即可访问。
+#
+# 切换为真实登录（不改代码）：
+#   java -jar app.jar --app.auth.enabled=true
+# 切换登录口令：
+#   --app.auth.account=xxx --app.auth.password=yyy
+#
+# 导航条右上角显示的姓名：
+#   --app.auth.display-name=张三
+# 这个值同时下发给 /v1/auth/userinfo 的 userName / name / nickname 三个字段。
+# 目前系统未接统一认证（base-auth-service/curuser），姓名只能由配置给出；
+# 接入后改为从 token 解析，这里的配置退化为兜底。
+app:
+  auth:
+    # false = 免登录（默认）；true = /v1/auth/login 校验账号密码
+    enabled: ${APP_AUTH_ENABLED:false}
+    account: ${APP_AUTH_ACCOUNT:}
+    # [安全清理] 默认弱口令已移除
+    password: ${APP_AUTH_PASSWORD:}
+    # 导航条显示用的姓名（中文姓名优先，不要填英文账号）
+    display-name: ${APP_AUTH_DISPLAY_NAME:管理员}

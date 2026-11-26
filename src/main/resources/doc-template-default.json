@@ -1,0 +1,405 @@
+{
+  "templateId": "TPL_fracturing_builtin",
+  "templateCode": "FRACTURING",
+  "templateName": "水力压裂分段改造工程设计书（内置默认）",
+  "docType": "FRACTURING",
+  "tocEnabled": "1",
+  "tocDepth": 3,
+  "sortNo": 0,
+  "isDefault": "1",
+  "headerText": "{#wellName}井压裂工程设计",
+  "footerText": "第 {#page} 页 共 {#pages} 页",
+  "page": {
+    "width": 11907,
+    "height": 16840,
+    "marginTop": 1247,
+    "marginRight": 1134,
+    "marginBottom": 1247,
+    "marginLeft": 1134,
+    "headerDistance": 851,
+    "footerDistance": 851,
+    "orientation": "portrait",
+    "linePitch": 285
+  },
+  "fonts": {
+    "body": {
+      "eastAsia": "宋体",
+      "ascii": "Times New Roman",
+      "hAnsi": "Times New Roman",
+      "size": 24,
+      "firstLineIndent": 480
+    },
+    "heading1": {
+      "eastAsia": "黑体",
+      "ascii": "黑体",
+      "hAnsi": "Arial",
+      "size": 44,
+      "bold": true,
+      "outlineLevel": 0,
+      "alignment": "left"
+    },
+    "heading2": {
+      "eastAsia": "黑体",
+      "ascii": "黑体",
+      "hAnsi": "Arial",
+      "size": 32,
+      "bold": true,
+      "outlineLevel": 1,
+      "alignment": "left"
+    },
+    "heading3": {
+      "eastAsia": "黑体",
+      "ascii": "黑体",
+      "hAnsi": "Arial",
+      "size": 32,
+      "bold": true,
+      "outlineLevel": 2,
+      "alignment": "left"
+    },
+    "tableHeader": {
+      "eastAsia": "宋体",
+      "ascii": "Times New Roman",
+      "hAnsi": "Times New Roman",
+      "size": 21,
+      "shading": "F5F7FA"
+    },
+    "tableCell": {
+      "eastAsia": "宋体",
+      "ascii": "Times New Roman",
+      "hAnsi": "Times New Roman",
+      "size": 21
+    },
+    "caption": {
+      "eastAsia": "黑体",
+      "ascii": "黑体",
+      "hAnsi": "Arial",
+      "size": 20,
+      "alignment": "center"
+    },
+    "annotationTag": {
+      "eastAsia": "宋体",
+      "ascii": "Times New Roman",
+      "hAnsi": "Times New Roman",
+      "size": 18,
+      "color": "909399"
+    },
+    "tableOfContents": {
+      "eastAsia": "宋体",
+      "ascii": "Times New Roman",
+      "hAnsi": "Times New Roman",
+      "size": 22
+    },
+    "title": {
+      "eastAsia": "黑体",
+      "ascii": "黑体",
+      "hAnsi": "Arial",
+      "size": 44,
+      "bold": true
+    },
+    "coverSub": {
+      "eastAsia": "黑体",
+      "ascii": "黑体",
+      "hAnsi": "Arial",
+      "size": 28
+    },
+    "coverUnit": {
+      "eastAsia": "黑体",
+      "ascii": "黑体",
+      "hAnsi": "Arial",
+      "size": 30
+    }
+  },
+  "cover": {
+    "title": "{#wellName}井压裂工程设计",
+    "subtitle": "（水平井段{#wellSection}）",
+    "unit": "油气工艺研究院",
+    "date": "{#designDate}",
+    "reviewRows": [
+      {
+        "label": "设计人",
+        "value": "{#designer}",
+        "label2": "设计时间",
+        "value2": "{#designDate}"
+      },
+      {
+        "label": "审核人",
+        "value": "",
+        "label2": "审核时间",
+        "value2": ""
+      },
+      {
+        "label": "负责人",
+        "value": "",
+        "label2": "审核时间",
+        "value2": ""
+      },
+      {
+        "label": "设计单位",
+        "value": "{#designUnit}"
+      }
+    ],
+    "approvalRows": [
+      {
+        "label": "建设单位",
+        "value": "{#buildUnit}"
+      },
+      {
+        "label": "审批人",
+        "value": "",
+        "label2": "审批时间",
+        "value2": ""
+      },
+      {
+        "label": "主管单位",
+        "value": "{#superUnit}"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "key": "C1",
+      "no": "一",
+      "title": "基本数据",
+      "level": 1,
+      "order": 1
+    },
+    {
+      "key": "C1-1",
+      "no": "1",
+      "title": "基本数据",
+      "level": 2,
+      "order": 2
+    },
+    {
+      "key": "C1-2",
+      "no": "2",
+      "title": "套管数据",
+      "level": 2,
+      "order": 3
+    },
+    {
+      "key": "C1-3",
+      "no": "3",
+      "title": "本区块渗透率",
+      "level": 2,
+      "order": 4
+    },
+    {
+      "key": "C1-4",
+      "no": "4",
+      "title": "邻井压裂及排采情况",
+      "level": 2,
+      "order": 5
+    },
+    {
+      "key": "C1-5",
+      "no": "5",
+      "title": "历史措施情况",
+      "level": 2,
+      "order": 6
+    },
+    {
+      "key": "C1-6",
+      "no": "6",
+      "title": "效果预测",
+      "level": 2,
+      "order": 7
+    },
+    {
+      "key": "C2",
+      "no": "二",
+      "title": "设计依据",
+      "level": 1,
+      "order": 8
+    },
+    {
+      "key": "C2-1",
+      "no": "1",
+      "title": "压裂目的",
+      "level": 2,
+      "order": 9
+    },
+    {
+      "key": "C2-2",
+      "no": "2",
+      "title": "设计依据",
+      "level": 2,
+      "order": 10
+    },
+    {
+      "key": "C3",
+      "no": "三",
+      "title": "压裂工程设计方案",
+      "level": 1,
+      "order": 11
+    },
+    {
+      "key": "C3-1",
+      "no": "1",
+      "title": "压裂层段",
+      "level": 2,
+      "order": 12
+    },
+    {
+      "key": "C3-1-1",
+      "no": "(1)",
+      "title": "分段射孔方案",
+      "level": 3,
+      "order": 13
+    },
+    {
+      "key": "C3-1-2",
+      "no": "(2)",
+      "title": "计算煤岩破碎指数",
+      "level": 3,
+      "order": 14
+    },
+    {
+      "key": "C3-2",
+      "no": "2",
+      "title": "施工管柱",
+      "level": 2,
+      "order": 15
+    },
+    {
+      "key": "C3-3",
+      "no": "3",
+      "title": "注入方式",
+      "level": 2,
+      "order": 16
+    },
+    {
+      "key": "C3-4",
+      "no": "4",
+      "title": "压裂井口",
+      "level": 2,
+      "order": 17
+    },
+    {
+      "key": "C4",
+      "no": "四",
+      "title": "压裂前各项准备",
+      "level": 1,
+      "order": 18
+    },
+    {
+      "key": "C4-1",
+      "no": "(一)",
+      "title": "作业队负责",
+      "level": 2,
+      "order": 19
+    },
+    {
+      "key": "C4-2",
+      "no": "(二)",
+      "title": "压裂队负责",
+      "level": 2,
+      "order": 20
+    },
+    {
+      "key": "C4-3",
+      "no": "（三）",
+      "title": "山西煤层气公司负责",
+      "level": 2,
+      "order": 21
+    },
+    {
+      "key": "C5",
+      "no": "五",
+      "title": "压裂施工步骤",
+      "level": 1,
+      "order": 22
+    },
+    {
+      "key": "C6",
+      "no": "六",
+      "title": "施工泵注程序",
+      "level": 1,
+      "order": 23
+    },
+    {
+      "key": "C8",
+      "no": "七",
+      "title": "压裂、射孔后施工步骤",
+      "level": 1,
+      "order": 24
+    },
+    {
+      "key": "C9",
+      "no": "八",
+      "title": "施工注意事项",
+      "level": 1,
+      "order": 25
+    },
+    {
+      "key": "C9-1",
+      "no": "1",
+      "title": "安全",
+      "level": 2,
+      "order": 26
+    },
+    {
+      "key": "C9-2",
+      "no": "2",
+      "title": "环保及质量",
+      "level": 2,
+      "order": 27
+    },
+    {
+      "key": "C9-3",
+      "no": "3",
+      "title": "安全预案",
+      "level": 2,
+      "order": 28
+    },
+    {
+      "key": "C9-4",
+      "no": "4",
+      "title": "井控要求",
+      "level": 2,
+      "order": 29
+    },
+    {
+      "key": "C9-4-1",
+      "no": "（1）",
+      "title": "井控提示",
+      "level": 3,
+      "order": 30
+    },
+    {
+      "key": "C9-4-2",
+      "no": "（2）",
+      "title": "现场井控风险提示",
+      "level": 3,
+      "order": 31
+    },
+    {
+      "key": "C9-4-3",
+      "no": "（3）",
+      "title": "压裂井口与管线应急处置",
+      "level": 3,
+      "order": 32
+    },
+    {
+      "key": "C10",
+      "no": "九",
+      "title": "附图及附表",
+      "level": 1,
+      "order": 33
+    },
+    {
+      "key": "C11",
+      "no": "十",
+      "title": "设计执行的标准、规定和规程",
+      "level": 1,
+      "order": 34
+    },
+    {
+      "key": "C12",
+      "no": "十一",
+      "title": "压裂液检测指标",
+      "level": 1,
+      "order": 35
+    }
+  ]
+}

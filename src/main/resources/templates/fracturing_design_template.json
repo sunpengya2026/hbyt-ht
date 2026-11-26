@@ -1,0 +1,235 @@
+{
+  "template_id": "template_fracturing_design",
+  "name": "压裂工程设计报告模板",
+  "type": "fracturing_design",
+  "version": "1.0",
+  "sections": [
+    {
+      "section_id": "cover",
+      "title": "封面",
+      "level": 0,
+      "content_template": "cover",
+      "required": true
+    },
+    {
+      "section_id": "section_1",
+      "title": "一、基础数据",
+      "level": 1,
+      "content_template": "section_1",
+      "required": true,
+      "children": [
+        {
+          "section_id": "section_1_1",
+          "title": "1、基本数据",
+          "level": 2,
+          "data_source": "well_data_db",
+          "required": true
+        },
+        {
+          "section_id": "section_1_2",
+          "title": "2、套管数据",
+          "level": 2,
+          "data_source": "well_data_db",
+          "required": true
+        },
+        {
+          "section_id": "section_1_3",
+          "title": "3、本区块渗透率",
+          "level": 2,
+          "data_source": "well_data_db",
+          "required": true
+        },
+        {
+          "section_id": "section_1_4",
+          "title": "4、邻井压裂及排采情况",
+          "level": 2,
+          "data_source": "well_data_db",
+          "required": true
+        },
+        {
+          "section_id": "section_1_5",
+          "title": "5、历史措施情况",
+          "level": 2,
+          "data_source": "well_data_db",
+          "required": false
+        }
+      ]
+    },
+    {
+      "section_id": "section_2",
+      "title": "二、设计依据",
+      "level": 1,
+      "content_template": "section_2",
+      "required": true,
+      "children": [
+        {
+          "section_id": "section_2_1",
+          "title": "1、压裂目的",
+          "level": 2,
+          "knowledge_category": "压裂目的",
+          "required": true
+        },
+        {
+          "section_id": "section_2_2",
+          "title": "2、设计依据",
+          "level": 2,
+          "knowledge_category": "设计依据",
+          "required": true
+        }
+      ]
+    },
+    {
+      "section_id": "section_3",
+      "title": "三、压裂工程设计方案",
+      "level": 1,
+      "content_template": "section_3",
+      "required": true,
+      "children": [
+        {
+          "section_id": "section_3_1",
+          "title": "1、压裂层段",
+          "level": 2,
+          "data_source": "well_data_db",
+          "required": true
+        },
+        {
+          "section_id": "section_3_2",
+          "title": "2、施工管柱",
+          "level": 2,
+          "data_source": "design_params",
+          "required": true
+        },
+        {
+          "section_id": "section_3_3",
+          "title": "3、注入方式",
+          "level": 2,
+          "data_source": "design_params",
+          "required": true
+        },
+        {
+          "section_id": "section_3_4",
+          "title": "4、压裂井口",
+          "level": 2,
+          "data_source": "design_params",
+          "required": true
+        }
+      ]
+    },
+    {
+      "section_id": "section_4",
+      "title": "四、压裂前各项准备",
+      "level": 1,
+      "content_template": "section_4",
+      "required": true,
+      "children": [
+        {
+          "section_id": "section_4_1",
+          "title": "（一）作业队负责",
+          "level": 2,
+          "content_template": "section_4_1",
+          "required": true
+        },
+        {
+          "section_id": "section_4_2",
+          "title": "（二）压裂队负责",
+          "level": 2,
+          "content_template": "section_4_2",
+          "required": true
+        },
+        {
+          "section_id": "section_4_3",
+          "title": "（三）山西煤层气分公司负责",
+          "level": 2,
+          "content_template": "section_4_3",
+          "required": true
+        }
+      ]
+    },
+    {
+      "section_id": "section_5",
+      "title": "五、压裂施工步骤",
+      "level": 1,
+      "content_template": "section_5",
+      "required": true
+    },
+    {
+      "section_id": "section_6",
+      "title": "六、施工泵注程序",
+      "level": 1,
+      "content_template": "section_6",
+      "required": true
+    },
+    {
+      "section_id": "section_7",
+      "title": "七、压裂、射孔后施工步骤",
+      "level": 1,
+      "content_template": "section_7",
+      "required": true
+    },
+    {
+      "section_id": "section_8",
+      "title": "八、施工注意事项",
+      "level": 1,
+      "content_template": "section_8",
+      "required": true,
+      "children": [
+        {
+          "section_id": "section_8_1",
+          "title": "1、安全",
+          "level": 2,
+          "knowledge_category": "安全规范",
+          "required": true
+        },
+        {
+          "section_id": "section_8_2",
+          "title": "2、环保及质量",
+          "level": 2,
+          "knowledge_category": "环保规范",
+          "required": true
+        },
+        {
+          "section_id": "section_8_3",
+          "title": "3、安全预案",
+          "level": 2,
+          "knowledge_category": "安全预案",
+          "required": false
+        },
+        {
+          "section_id": "section_8_4",
+          "title": "4、井控要求",
+          "level": 2,
+          "knowledge_category": "井控要求",
+          "required": true
+        }
+      ]
+    },
+    {
+      "section_id": "section_9",
+      "title": "九、附图及附表",
+      "level": 1,
+      "content_template": "section_9",
+      "required": true
+    },
+    {
+      "section_id": "section_10",
+      "title": "十、设计执行的标准、规定和规程",
+      "level": 1,
+      "content_template": "section_10",
+      "required": true,
+      "knowledge_category": "标准规范"
+    },
+    {
+      "section_id": "section_11",
+      "title": "十一、压裂液检测指标",
+      "level": 1,
+      "content_template": "section_11",
+      "required": true
+    }
+  ],
+  "metadata": {
+    "author": "系统自动生成",
+    "created_date": "自动生成",
+    "document_type": "压裂工程设计",
+    "classification": "内部资料"
+  }
+}

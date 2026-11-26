@@ -1,0 +1,57 @@
+{
+  "name": "射孔方案智能生成Agent",
+  "version": "1.0.0",
+  "description": "基于地质设计压裂点参数表和辅助曲线数据，智能生成最优分段射孔方案",
+  "inputs": {
+    "sourceDoc": { "type": "file", "required": true, "description": "地质设计文档（提取压裂点参数表）" },
+    "mseFile": { "type": "file", "required": false, "description": "机械比能曲线" },
+    "casingCollarFile": { "type": "file", "required": false, "description": "套管接箍数据" },
+    "totalHydrocarbonFile": { "type": "file", "required": false, "description": "全烃值数据" },
+    "gammaFile": { "type": "file", "required": false, "description": "伽马曲线" }
+  },
+  "params": {
+    "avoidDistance": { "type": "number", "default": 2.0, "description": "封隔器与套管接箍避让距离(m)" },
+    "mseThreshold": { "type": "number", "default": 10, "description": "MSE优化阈值" },
+    "maxShift": { "type": "number", "default": 5, "description": "簇顶深最大偏移量(m)" },
+    "perforationMethod": { "type": "string", "enum": ["全程固井", "半程固井", "滑套压裂"], "description": "射孔方式模板" }
+  },
+  "outputs": {
+    "clusters": { "type": "array", "description": "优化后段簇列表" },
+    "adjustSummary": { "type": "object", "description": "调整汇总" },
+    "packerSummary": { "type": "object", "description": "封隔器汇总" },
+    "warnings": { "type": "array", "description": "警告信息" }
+  },
+  "_templatesComment": [
+    "射孔方式按「模板 + 段号」二元取值（2026-11-16 业务口径）：",
+    "  perforationTypeFirst  = 第 1 段的射孔方式",
+    "  perforationTypeOthers = 第 2 段及以后所有段的射孔方式",
+    "perforationType 字段保留为「未分段 / 兜底」时的单值，",
+    "仅当 first/others 都缺省时才回落到它，避免旧调用方（FractureStageTableBuilder）取到 null。"
+  ],
+  "templates": {
+    "全程固井": {
+      "perforationDirection": "180°定向（套管底部）",
+      "perforationTypeFirst": "油管传输",
+      "perforationTypeOthers": "电缆输送",
+      "perforationType": "油管传输"
+    },
+    "半程固井": {
+      "perforationDirection": "120°定向",
+      "perforationTypeFirst": "电缆输送",
+      "perforationTypeOthers": "电缆输送",
+      "perforationType": "电缆输送"
+    },
+    "滑套压裂": {
+      "perforationDirection": "无射孔（滑套打开）",
+      "perforationTypeFirst": "滑套开启后压裂",
+      "perforationTypeOthers": "电缆输送",
+      "perforationType": "滑套开启后压裂"
+    }
+  },
+  "algorithm": {
+    "step1": "基于地质设计压裂点参数表生成段簇结构（分簇=1m厚度/不分簇=2m厚度）",
+    "step2": "在[MD_init-5, MD_init+5]范围搜索MSE≤阈值点，优先全烃值高处",
+    "step3": "封隔器位置=ceil(簇顶深+20)，避让套管接箍≥2m，最多重试3次",
+    "step4": "射孔方向/方式按模板制式（全程固井/半程固井/滑套压裂）生成"
+  }
+}

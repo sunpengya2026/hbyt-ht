@@ -1,0 +1,567 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.scyy</groupId>
+    <artifactId>report-processing-engine</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>Report Processing Engine</name>
+    <description>智能报告生成引擎 - 规则引擎 + RAG + Agent + 多模型协作</description>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <!-- [安全清理] <version>2.5.10</version> -->
+        <version>2.7.18</version>
+        <relativePath/>
+    </parent>
+
+    <properties>
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- 版本管理 -->
+        <langchain4j.version>0.36.0</langchain4j.version>
+        <drools.version>7.73.0.Final</drools.version>
+        <!--
+          ⚠️ POI 版本必须三件套统一（poi / poi-ooxml / poi-scratchpad），不能混搭。
+          历史坑：曾用 poi 3.16 + poi-scratchpad 3.17，结果 HWPFDocument 构造链调用
+          org.apache.poi.poifs.filesystem.FileMagic（3.17 才引入的类），
+          而 poi 核心还是 3.16 没有该类 → NoClassDefFoundError。
+          该 Error 在 SSE 业务线程里抛出，catch(Exception) 抓不到，
+          线程直接死亡、emitter 永不 complete，前端永久卡在「生成中…」。
+        -->
+        <!-- [安全清理] <poi.version>3.17</poi.version> -->
+        <poi.version>5.2.5</poi.version>
+        <itextpdf.version>5.5.13.3</itextpdf.version>
+        <milvus.version>2.3.4</milvus.version>
+        <!-- [安全清理] <freemarker.version>2.3.31</freemarker.version> -->
+        <freemarker.version>2.3.33</freemarker.version>
+        <!-- [安全清理] <easyexcel.version>2.2.11</easyexcel.version> -->
+        <easyexcel.version>3.3.4</easyexcel.version>
+        <!-- [安全清理] <hutool.version>5.6.0</hutool.version> -->
+        <hutool.version>5.8.26</hutool.version>
+    </properties>
+
+    <!--
+      PaaS 环境专用的 base-discovery-client 已改为本地 jar（system 作用域），
+      无条件参与构建，原来的 paas profile 只会再去远程仓库找一遍，故移除。
+    -->
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>2020.0.5</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- [验收裁剪] lib/*.jar 第三方/内部二进制已删除，以下 system 依赖整段停用
+        <! - - ==================== 企业内部基础依赖（本地 jar） ==================== - - >
+        <! - -
+          base-* 是 EISC 内部基础包，远程仓库（zhyf-maven-public / dev.epai.io）里没有 1.0.1 的 jar，
+          构建时必然解析失败。这里把 jar 直接放进项目根目录 lib/，用 system 作用域引用，
+          构建完全不访问任何内部仓库（也不再受 settings.xml 里 mirrorOf=* 的影响）。
+          两点必须注意：
+            1) system 作用域没有传递性 —— starter 依赖的 model/util/i18n 等必须逐个显式声明；
+            2) 打包时靠 spring-boot-maven-plugin 的 includeSystemScope=true 才能收进 BOOT-INF/lib，
+               否则打出的 fat jar 运行时找不到这些类。
+          jar 来源：E:\apache-maven-3.5.2\repository\com\cnpc\eisc\*\1.0.1\
+        - - >
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-spring-boot-starter</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-spring-boot-starter-1.0.1.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-discovery-client</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-discovery-client-1.0.1.jar</systemPath>
+        </dependency>
+
+        <! - - 以下为 base-spring-boot-starter 的传递依赖，system 作用域不通传递，必须显式声明 - - >
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-model</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-model-1.0.1.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-util</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-util-1.0.1.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-user-resolver</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-user-resolver-1.0.1.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-exception-handler</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-exception-handler-1.0.1.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-query-dao</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-query-dao-1.0.1.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-dbpassword-encryption</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-dbpassword-encryption-1.0.1.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-i18n</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-i18n-1.0.1.jar</systemPath>
+        </dependency>
+
+        <dependency>
+            <groupId>com.cnpc.eisc</groupId>
+            <artifactId>base-sys-model</artifactId>
+            <version>1.0.1</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/lib/base-sys-model-1.0.1.jar</systemPath>
+        </dependency>
+
+        -->
+        <!-- base-util 的 UserResolverUtil 依赖 Caffeine，system 作用域不会传递，需显式声明（版本由 spring-boot 父 POM 管理） -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
+        <!-- ==================== Spring Boot ==================== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- spring cloud bootstrap上下文 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+        </dependency>
+
+        <!-- ==================== Feign 服务调用 ==================== -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+
+        <!-- Apache HttpClient for Feign -->
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpclient</artifactId>
+        </dependency>
+
+        <!-- Apache HttpClient MIME：RagFlow 文档上传需要 multipart/form-data -->
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpmime</artifactId>
+            <version>${httpclient.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.github.openfeign</groupId>
+            <artifactId>feign-httpclient</artifactId>
+            <version>10.1.0</version>
+        </dependency>
+
+        <!-- [安全清理-中风险] 未使用且存在 GHSA-hjcp-jmpx-g3qm 的 httpclient5 5.2.1 已删除
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+            <version>5.2.1</version>
+        </dependency>
+        -->
+
+        <!-- ==================== Redis ==================== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-pool2</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.data</groupId>
+            <artifactId>spring-data-redis</artifactId>
+        </dependency>
+
+        <!-- [安全清理] 删除存在反序列化 Critical 的 redisson 3.13.4（源码未引用）
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+            <version>3.13.4</version>
+        </dependency>
+        -->
+
+        <!-- ==================== 规则引擎 Drools ==================== -->
+        <dependency>
+            <groupId>org.drools</groupId>
+            <artifactId>drools-core</artifactId>
+            <version>${drools.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.drools</groupId>
+            <artifactId>drools-compiler</artifactId>
+            <version>${drools.version}</version>
+        </dependency>
+
+        <!-- ==================== LLM / RAG 框架 ==================== -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j</artifactId>
+            <version>${langchain4j.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
+            <version>${langchain4j.version}</version>
+        </dependency>
+
+        <!-- ==================== 向量数据库 ==================== -->
+        <dependency>
+            <groupId>io.milvus</groupId>
+            <artifactId>milvus-sdk-java</artifactId>
+            <version>${milvus.version}</version>
+        </dependency>
+
+        <!-- ==================== 文档处理 ==================== -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
+            <!--
+              排除 POI 默认的「裁剪版」schema 包 poi-ooxml-schemas-3.16。
+              该包只有 327 个类，缺少 CTPgSz / CTPageMar / CTDocGrid / CTTblLayoutType
+              等顶层类，导致无法用 POI 原生 API 设置 A4 页面尺寸、页边距、文档网格，
+              也无法建页眉页脚。下面改用官方推荐的完整包 ooxml-schemas（794 个类）。
+            -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.poi</groupId>
+                    <artifactId>poi-ooxml-schemas</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!--
+          poi-scratchpad：提供 HWPF（.doc 旧格式）与 HSLF 的读写能力。
+          用户上传的套管数据表等附件常为 .doc，CurveDataParser 需要它来解析。
+          ⚠️ 版本必须与 poi 核心一致（统一走 ${poi.version}），否则 HWPFDocument
+          会调用到 poi 核心不存在的类，抛 NoClassDefFoundError（详见上方 poi.version 注释）。
+        -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-scratchpad</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
+
+        <!--
+          完整 OOXML schema（官方推荐的完整版，对应 POI 3.16/3.17 通用）。
+          比 poi-ooxml-schemas 多出 CTPgSz/CTPageMar/CTDocGrid/CTTblLayoutType 等类。
+        -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>ooxml-schemas</artifactId>
+            <version>1.4</version>
+        </dependency>
+
+        <!-- iText - PDF -->
+        <dependency>
+            <groupId>com.itextpdf</groupId>
+            <artifactId>itextpdf</artifactId>
+            <version>${itextpdf.version}</version>
+        </dependency>
+
+        <!-- EasyExcel -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>easyexcel</artifactId>
+            <version>${easyexcel.version}</version>
+            <!--
+              重要：easyexcel 2.2.11 传递依赖 POI 3.17 的 poi-ooxml-schemas。
+              该「裁剪版」schema 与上面的完整包 ooxml-schemas-1.4 在同一个包名下
+              出现类互相遮蔽（split package），加载顺序不确定 —— 一旦裁剪包先加载，
+              CTPageSz / CTPageMar / CTDocGrid 就又找不到了，页面设置会静默失效。
+              故此处只排除 schema 包；poi / poi-ooxml 由本 pom 的直属依赖固定为 ${poi.version}（3.17）——
+              恰好与 easyexcel 传递依赖的 3.17 一致，不会互相降级。
+            -->
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.poi</groupId>
+                    <artifactId>poi-ooxml-schemas</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- FreeMarker 模板引擎 -->
+        <dependency>
+            <groupId>org.freemarker</groupId>
+            <artifactId>freemarker</artifactId>
+            <version>${freemarker.version}</version>
+        </dependency>
+
+        <!-- ==================== 数据库 ==================== -->
+        <dependency>
+            <groupId>org.mybatis.spring.boot</groupId>
+            <artifactId>mybatis-spring-boot-starter</artifactId>
+            <version>2.2.2</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.github.pagehelper</groupId>
+            <artifactId>pagehelper-spring-boot-starter</artifactId>
+            <version>1.4.1</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.oracle</groupId>
+            <artifactId>ojdbc6</artifactId>
+            <version>11.2.0.3</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.dameng</groupId>
+            <artifactId>DmJdbcDriver18</artifactId>
+            <version>8.1.2.192</version>
+        </dependency>
+
+        <!-- ==================== 工具类 ==================== -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-all</artifactId>
+            <version>${hutool.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+            <version>2.0.50</version>
+        </dependency>
+
+        <dependency>
+            <groupId>commons-beanutils</groupId>
+            <artifactId>commons-beanutils</artifactId>
+            <version>1.9.3</version>
+        </dependency>
+
+        <dependency>
+            <groupId>commons-codec</groupId>
+            <artifactId>commons-codec</artifactId>
+            <version>1.15</version>
+        </dependency>
+
+        <!-- 汉字转拼音 -->
+        <dependency>
+            <groupId>com.belerweb</groupId>
+            <artifactId>pinyin4j</artifactId>
+            <version>2.5.1</version>
+        </dependency>
+
+        <!-- ==================== Swagger 文档 ==================== -->
+        <dependency>
+            <groupId>io.springfox</groupId>
+            <artifactId>springfox-boot-starter</artifactId>
+            <version>3.0.0</version>
+        </dependency>
+
+        <!-- ==================== 定时任务 ==================== -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>2.2.1</version>
+        </dependency>
+
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>2.2.1</version>
+        </dependency>
+
+        <!-- ==================== JWT ==================== -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt</artifactId>
+            <version>0.9.0</version>
+        </dependency>
+
+        <!-- Hibernate Validator -->
+        <dependency>
+            <groupId>org.hibernate</groupId>
+            <artifactId>hibernate-validator</artifactId>
+            <version>5.3.5.Final</version>
+        </dependency>
+
+        <!-- ==================== 测试 ==================== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!--
+          产物名必须是 app.jar：Dockerfile 里是 COPY target/app.jar，start-backend.ps1 / start-dev.bat
+          里也是 java -jar target\app.jar。之前这里写成 app-v4，导致 mvn 产出 app-v4.jar，
+          DevOps 镜像构建在 COPY 阶段就报 "/target/app.jar": not found。
+        -->
+        <finalName>app</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <source>17</source>
+                    <target>17</target>
+                    <encoding>UTF-8</encoding>
+                    <!--
+                      排除平台脚手架示例包 cnpc.udp.demo。
+                      该包依赖 cnpc.udp.dfw.framework.* / jakarta.* / mybatis-plus 等外部框架 jar，
+                      但 pom.xml 中并未声明这些依赖（原本由 IDE 的 platform SDK 提供），
+                      命令行 mvn package 时必然编译失败。
+                      本项目的实际入口是 com.scyy.report.engine.ReportEngineApplication，
+                      com.scyy 侧零引用 cnpc.udp，故排除后不影响功能。
+                      （如需恢复该示例，请先把缺失的 framework 依赖补进 pom）
+                    -->
+                    <excludes>
+                        <exclude>cnpc/**</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- 把 lib/ 下 system 作用域的 base-*.jar 一并打进 fat jar 的 BOOT-INF/lib，否则运行时 NoClassDefFoundError -->
+                    <!-- [验收裁剪] lib jar 已删除
+                    <includeSystemScope>true</includeSystemScope>
+                    -->
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <repositories>
+        <repository>
+            <id>eisc</id>
+            <name>eisc Public Repository Group</name>
+            <url>https://dev.epai.io/nexus/content/groups/public/</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+
+    <pluginRepositories>
+        <pluginRepository>
+            <id>eisc</id>
+            <name>eisc Public Repository Group</name>
+            <url>https://dev.epai.io/nexus/content/groups/public/</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </pluginRepository>
+    </pluginRepositories>
+
+</project>
