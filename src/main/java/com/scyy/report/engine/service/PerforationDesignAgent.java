@@ -412,7 +412,7 @@ public class PerforationDesignAgent {
     /** 单元格转文本（数值去掉多余的 .0） */
     private static String cellText(org.apache.poi.ss.usermodel.Cell cell) {
         if (cell == null) return "";
-        switch (cell.getCellTypeEnum()) {
+        switch (cell.getCellType()) {
             case NUMERIC:
                 double v = cell.getNumericCellValue();
                 if (v == Math.floor(v) && !Double.isInfinite(v)) {

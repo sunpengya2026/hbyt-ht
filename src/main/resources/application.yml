@@ -232,12 +232,8 @@ deerflow:
 # 数据库自然语言查询配置
 # ============================================
 db-query:
-  # 最大返回行数
-  max-rows: 1000
   # SQL生成超时(秒)
   sql-generate-timeout: 30
-  # 查询超时(秒)
-  query-timeout: 60
   # 是否启用危险SQL检测
   enable-sql-guard: true
   # Schema缓存过期时间(分钟)
@@ -471,10 +467,11 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health
   endpoint:
     health:
-      show-details: always
+      show-details: never
+      show-components: never
   health:
     redis:
       enabled: false
@@ -482,25 +479,10 @@ management:
 # ============================================
 # 认证配置
 # ============================================
-# 当前项目对外发布，采用免登录：不做登录校验，前端直接进入首页。
-# 所有业务接口本身不校验 token，因此 enabled=false 时全链路无需登录即可访问。
-#
-# 切换为真实登录（不改代码）：
-#   java -jar app.jar --app.auth.enabled=true
-# 切换登录口令：
-#   --app.auth.account=xxx --app.auth.password=yyy
-#
-# 导航条右上角显示的姓名：
-#   --app.auth.display-name=张三
-# 这个值同时下发给 /v1/auth/userinfo 的 userName / name / nickname 三个字段。
-# 目前系统未接统一认证（base-auth-service/curuser），姓名只能由配置给出；
-# 接入后改为从 token 解析，这里的配置退化为兜底。
+# 使用环境变量配置应用管理员账号及口令。
 app:
   auth:
-    # false = 免登录（默认）；true = /v1/auth/login 校验账号密码
-    enabled: ${APP_AUTH_ENABLED:false}
     account: ${APP_AUTH_ACCOUNT:}
-    # [安全清理] 默认弱口令已移除
     password: ${APP_AUTH_PASSWORD:}
-    # 导航条显示用的姓名（中文姓名优先，不要填英文账号）
     display-name: ${APP_AUTH_DISPLAY_NAME:管理员}
+    workbench-user-id: ${APP_AUTH_WORKBENCH_USER_ID:default}

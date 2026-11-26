@@ -53,7 +53,6 @@ import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTVMerge;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STBorder;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STFldCharType;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STMerge;
-import org.openxmlformats.schemas.wordprocessingml.x2006.main.STOnOff;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STPageOrientation;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STShd;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.STTblWidth;
@@ -4194,7 +4193,7 @@ public class WordExportService {
             if (ppr == null) ppr = p.getCTP().addNewPPr();
             // keepNext 未设置时 getter 返回 null，必须 addNew 再赋值
             if (ppr.getKeepNext() == null) ppr.addNewKeepNext();
-            ppr.getKeepNext().setVal(STOnOff.Enum.forInt(1));
+            ppr.getKeepNext().setVal(true);
         }
 
         renderInlines(p, node, fs, false, null);
@@ -4901,9 +4900,9 @@ public class WordExportService {
             // 直接写底层 w:sz / w:szCs（半点单位），保证与模板完全一致。
             try {
                 CTRPr rPr0 = run.getCTR().isSetRPr() ? run.getCTR().getRPr() : run.getCTR().addNewRPr();
-                CTHpsMeasure hs = rPr0.isSetSz() ? rPr0.getSz() : rPr0.addNewSz();
+                CTHpsMeasure hs = rPr0.sizeOfSzArray() > 0 ? rPr0.getSzArray(0) : rPr0.addNewSz();
                 hs.setVal(BigInteger.valueOf(fs.size));
-                CTHpsMeasure hcs = rPr0.isSetSzCs() ? rPr0.getSzCs() : rPr0.addNewSzCs();
+                CTHpsMeasure hcs = rPr0.sizeOfSzCsArray() > 0 ? rPr0.getSzCsArray(0) : rPr0.addNewSzCs();
                 hcs.setVal(BigInteger.valueOf(fs.size));
             } catch (Throwable e) {
                 run.setFontSize(fs.size / 2);        // 退路：整数近似
@@ -4915,7 +4914,7 @@ public class WordExportService {
         }
         try {
             CTRPr rPr = run.getCTR().isSetRPr() ? run.getCTR().getRPr() : run.getCTR().addNewRPr();
-            CTFonts rFonts = rPr.isSetRFonts() ? rPr.getRFonts() : rPr.addNewRFonts();
+            CTFonts rFonts = rPr.sizeOfRFontsArray() > 0 ? rPr.getRFontsArray(0) : rPr.addNewRFonts();
             if (fs.ascii != null) {
                 rFonts.setAscii(fs.ascii);
                 rFonts.setHAnsi(fs.hAnsi != null ? fs.hAnsi : fs.ascii);

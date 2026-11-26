@@ -2110,7 +2110,7 @@ public class AnnotationService {
         if (text.length() <= 20 && !text.endsWith("。") && !text.endsWith("：")
                 && !text.contains("，") && !paragraph.getRuns().isEmpty()) {
             XWPFRun run = paragraph.getRuns().get(0);
-            if (run.getCTR().getRPr() != null && run.getCTR().getRPr().isSetB()) {
+            if (run.getCTR().getRPr() != null && run.getCTR().getRPr().sizeOfBArray() > 0) {
                 return 2;
             }
         }
@@ -2292,14 +2292,16 @@ public class AnnotationService {
             if (ctp == null) return null;
             // ① 段落默认字号
             if (ctp.getPPr() != null && ctp.getPPr().getRPr() != null
-                    && ctp.getPPr().getRPr().isSetSz()) {
-                return ctp.getPPr().getRPr().getSz().getVal().intValue();
+                    && ctp.getPPr().getRPr().sizeOfSzArray() > 0) {
+                Object size = ctp.getPPr().getRPr().getSzArray(0).getVal();
+                if (size instanceof Number number) return number.intValue();
             }
             // ② 首个 run 的字号
             if (!paragraph.getRuns().isEmpty()) {
                 XWPFRun r = paragraph.getRuns().get(0);
-                if (r != null && r.getCTR().getRPr() != null && r.getCTR().getRPr().isSetSz()) {
-                    return r.getCTR().getRPr().getSz().getVal().intValue();
+                if (r != null && r.getCTR().getRPr() != null && r.getCTR().getRPr().sizeOfSzArray() > 0) {
+                    Object size = r.getCTR().getRPr().getSzArray(0).getVal();
+                    if (size instanceof Number number) return number.intValue();
                 }
             }
             return null;
@@ -2314,12 +2316,12 @@ public class AnnotationService {
             org.openxmlformats.schemas.wordprocessingml.x2006.main.CTP ctp = paragraph.getCTP();
             if (ctp == null) return false;
             if (ctp.getPPr() != null && ctp.getPPr().getRPr() != null
-                    && ctp.getPPr().getRPr().isSetB()) {
+                    && ctp.getPPr().getRPr().sizeOfBArray() > 0) {
                 return true;
             }
             if (paragraph.getRuns().isEmpty()) return false;
             XWPFRun r = paragraph.getRuns().get(0);
-            return r != null && r.getCTR().getRPr() != null && r.getCTR().getRPr().isSetB();
+            return r != null && r.getCTR().getRPr() != null && r.getCTR().getRPr().sizeOfBArray() > 0;
         } catch (Throwable e) {
             return false;
         }

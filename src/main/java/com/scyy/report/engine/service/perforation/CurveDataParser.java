@@ -865,11 +865,11 @@ public class CurveDataParser {
         Cell cell = row.getCell(col);
         if (cell == null) return null;
         // POI 3.16 使用 CellTypeEnum
-        if (cell.getCellTypeEnum() == CellType.NUMERIC) {
+        if (cell.getCellType() == CellType.NUMERIC) {
             return cell.getNumericCellValue();
-        } else if (cell.getCellTypeEnum() == CellType.STRING) {
+        } else if (cell.getCellType() == CellType.STRING) {
             return parseNumber(cell.getStringCellValue());
-        } else if (cell.getCellTypeEnum() == CellType.FORMULA) {
+        } else if (cell.getCellType() == CellType.FORMULA) {
             try {
                 return cell.getNumericCellValue();
             } catch (Exception e) {

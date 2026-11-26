@@ -93,10 +93,10 @@ public class SqlGuardService {
      * 检测SQL是否安全
      */
     public SqlCheckResult checkSql(String sql) {
-        // ★ 修复 H-02：开关关闭 = 禁用该能力，而不是「不检查直接放行」
+        // 关闭检查时停止 SQL 生成。
         if (!properties.isEnableSqlGuard()) {
-            log.warn("SQL 直执行能力已被 db-query.enable-sql-guard=false 禁用，请求被拒绝");
-            return SqlCheckResult.unsafe("SQL直执行能力已禁用（db-query.enable-sql-guard=false）");
+            log.warn("SQL 生成已被 db-query.enable-sql-guard=false 禁用，请求被拒绝");
+            return SqlCheckResult.unsafe("SQL 生成已禁用（db-query.enable-sql-guard=false）");
         }
 
         if (StrUtil.isBlank(sql)) {

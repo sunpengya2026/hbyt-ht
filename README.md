@@ -181,6 +181,13 @@ report:
 - **文档处理**: Apache POI, iText
 - **模板引擎**: FreeMarker
 
+## 后端认证与部署
+
+- 通过部署环境设置 `APP_AUTH_ACCOUNT` 和 `APP_AUTH_PASSWORD`。登录使用 `POST /v1/auth/login`，业务请求在 `Authorization` 头中携带登录返回的 Bearer 凭据。生产网关应保留该请求头，并通过 HTTPS 提供服务。
+- 当前仍是单个内置管理员。通过 `APP_AUTH_WORKBENCH_USER_ID` 绑定既有工作台数据归属，默认沿用 `default`。会话有效期为 8 小时，保存在当前实例内。重启需要重新登录，多实例部署需要会话粘滞或替换为共享会话方案。
+- 动态 SQL 执行接口返回 HTTP 403。通过 `/v1/db/sql/generate` 或自然语言查询的 `dryRun` 模式生成供人工审阅的 SQL。
+- 匿名健康检查仅返回整体状态。运维指标需通过受保护的监控方式采集。
+
 ## License
 
 Internal Use Only

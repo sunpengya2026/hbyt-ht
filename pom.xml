@@ -39,7 +39,7 @@
           线程直接死亡、emitter 永不 complete，前端永久卡在「生成中…」。
         -->
         <!-- [安全清理] <poi.version>3.17</poi.version> -->
-        <poi.version>5.2.5</poi.version>
+        <poi.version>5.4.1</poi.version>
         <itextpdf.version>5.5.13.3</itextpdf.version>
         <milvus.version>2.3.4</milvus.version>
         <!-- [安全清理] <freemarker.version>2.3.31</freemarker.version> -->
@@ -317,16 +317,10 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
-            <!--
-              排除 POI 默认的「裁剪版」schema 包 poi-ooxml-schemas-3.16。
-              该包只有 327 个类，缺少 CTPgSz / CTPageMar / CTDocGrid / CTTblLayoutType
-              等顶层类，导致无法用 POI 原生 API 设置 A4 页面尺寸、页边距、文档网格，
-              也无法建页眉页脚。下面改用官方推荐的完整包 ooxml-schemas（794 个类）。
-            -->
             <exclusions>
                 <exclusion>
                     <groupId>org.apache.poi</groupId>
-                    <artifactId>poi-ooxml-schemas</artifactId>
+                    <artifactId>poi-ooxml-lite</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
@@ -343,14 +337,11 @@
             <version>${poi.version}</version>
         </dependency>
 
-        <!--
-          完整 OOXML schema（官方推荐的完整版，对应 POI 3.16/3.17 通用）。
-          比 poi-ooxml-schemas 多出 CTPgSz/CTPageMar/CTDocGrid/CTTblLayoutType 等类。
-        -->
+        <!-- 完整 OOXML 类型与 POI 使用相同版本。 -->
         <dependency>
             <groupId>org.apache.poi</groupId>
-            <artifactId>ooxml-schemas</artifactId>
-            <version>1.4</version>
+            <artifactId>poi-ooxml-full</artifactId>
+            <version>${poi.version}</version>
         </dependency>
 
         <!-- iText - PDF -->
@@ -435,7 +426,7 @@
         <dependency>
             <groupId>commons-beanutils</groupId>
             <artifactId>commons-beanutils</artifactId>
-            <version>1.9.3</version>
+            <version>1.11.0</version>
         </dependency>
 
         <dependency>

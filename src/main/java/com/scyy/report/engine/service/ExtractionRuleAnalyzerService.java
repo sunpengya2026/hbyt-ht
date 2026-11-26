@@ -378,7 +378,7 @@ public class ExtractionRuleAnalyzerService {
         if (style == null) {
             if (paragraph.getRuns().isEmpty()) return 0;
             XWPFRun run = paragraph.getRuns().get(0);
-            if (run.getCTR().getRPr() != null && run.getCTR().getRPr().isSetB()) {
+            if (run.getCTR().getRPr() != null && run.getCTR().getRPr().sizeOfBArray() > 0) {
                 String text = paragraph.getText();
                 if (text.length() < 50 && (text.matches("^[一二三四五六七八九十]+、.*") ||
                         text.matches("^第[一二三四五六七八九十]+.*") ||

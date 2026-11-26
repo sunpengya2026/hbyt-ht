@@ -269,7 +269,7 @@ public class DocumentTableService {
 
     private String cellToString(Cell cell) {
         if (cell == null) return "";
-        switch (cell.getCellTypeEnum()) {
+        switch (cell.getCellType()) {
             case STRING:     return cell.getStringCellValue();
             case NUMERIC:
                 if (DateUtil.isCellDateFormatted(cell)) {
@@ -292,7 +292,7 @@ public class DocumentTableService {
         if (row == null) return true;
         for (int c = row.getFirstCellNum(); c < row.getLastCellNum(); c++) {
             Cell cell = row.getCell(c);
-            if (cell != null && cell.getCellTypeEnum() != CellType.BLANK) {
+            if (cell != null && cell.getCellType() != CellType.BLANK) {
                 String t = cellToString(cell).trim();
                 if (!t.isEmpty()) return false;
             }

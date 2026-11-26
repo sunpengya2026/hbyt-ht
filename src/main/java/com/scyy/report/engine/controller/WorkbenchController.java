@@ -1,5 +1,7 @@
 package com.scyy.report.engine.controller;
 
+import com.scyy.report.engine.auth.ApplicationSessions;
+import com.scyy.report.engine.auth.ApplicationSessions.Identity;
 import com.scyy.report.engine.model.ApiResponse;
 import com.scyy.report.engine.model.WbFolder;
 import com.scyy.report.engine.model.WbWell;
@@ -37,10 +39,9 @@ public class WorkbenchController {
     @GetMapping("/tree")
     @ApiOperation("读取工作台对象树（文件夹 + 井号）")
     public ApiResponse<Map<String, Object>> getTree(
-            @ApiParam(value = "用户标识，空则用 default")
-            @RequestParam(required = false) String userId) {
-        log.info("读取工作台对象树，userId: {}", userId);
-        return ApiResponse.success(treeService.getTree(userId));
+            @RequestAttribute(ApplicationSessions.IDENTITY_ATTRIBUTE) Identity identity) {
+        log.info("读取工作台对象树，userId: {}", identity.workbenchUserId());
+        return ApiResponse.success(treeService.getTree(identity.workbenchUserId()));
     }
 
     /* ============================================================
@@ -49,14 +50,14 @@ public class WorkbenchController {
 
     @PostMapping("/folder")
     @ApiOperation("新建文件夹")
-    public ApiResponse<WbFolder> createFolder(@RequestBody Map<String, Object> body) {
+    public ApiResponse<WbFolder> createFolder(@RequestBody Map<String, Object> body,
+            @RequestAttribute(ApplicationSessions.IDENTITY_ATTRIBUTE) Identity identity) {
         try {
             String name = str(body.get("folderName"));
             String parentId = str(body.get("parentId"));
             String remark = str(body.get("remark"));
-            String userId = str(body.get("userId"));
             log.info("新建工作台文件夹，name: {}, parentId: {}", name, parentId);
-            WbFolder folder = treeService.createFolder(name, parentId, remark, userId);
+            WbFolder folder = treeService.createFolder(name, parentId, remark, identity.workbenchUserId());
             return ApiResponse.success(folder);
         } catch (IllegalArgumentException e) {
             return ApiResponse.error(e.getMessage());
@@ -70,12 +71,12 @@ public class WorkbenchController {
     @ApiOperation("重命名文件夹")
     public ApiResponse<WbFolder> renameFolder(
             @PathVariable String folderId,
-            @RequestBody Map<String, Object> body) {
+            @RequestBody Map<String, Object> body,
+            @RequestAttribute(ApplicationSessions.IDENTITY_ATTRIBUTE) Identity identity) {
         try {
             String name = str(body.get("folderName"));
-            String userId = str(body.get("userId"));
             log.info("重命名工作台文件夹，folderId: {}, name: {}", folderId, name);
-            return ApiResponse.success(treeService.renameFolder(folderId, name, userId));
+            return ApiResponse.success(treeService.renameFolder(folderId, name, identity.workbenchUserId()));
         } catch (IllegalArgumentException e) {
             return ApiResponse.error(e.getMessage());
         } catch (Exception e) {
@@ -88,10 +89,10 @@ public class WorkbenchController {
     @ApiOperation("删除文件夹（子文件夹级联，井号上提到父级）")
     public ApiResponse<Map<String, Object>> deleteFolder(
             @PathVariable String folderId,
-            @ApiParam(value = "用户标识") @RequestParam(required = false) String userId) {
+            @RequestAttribute(ApplicationSessions.IDENTITY_ATTRIBUTE) Identity identity) {
         try {
             log.info("删除工作台文件夹，folderId: {}", folderId);
-            int moved = treeService.deleteFolder(folderId, userId);
+            int moved = treeService.deleteFolder(folderId, identity.workbenchUserId());
             Map<String, Object> data = new java.util.LinkedHashMap<>();
             data.put("movedWells", moved);
             return ApiResponse.success(data);
@@ -109,10 +110,11 @@ public class WorkbenchController {
 
     @PostMapping("/well")
     @ApiOperation("新建井号")
-    public ApiResponse<WbWell> createWell(@RequestBody WbWell body) {
+    public ApiResponse<WbWell> createWell(@RequestBody WbWell body,
+            @RequestAttribute(ApplicationSessions.IDENTITY_ATTRIBUTE) Identity identity) {
         try {
             log.info("新建工作台井号，wellName: {}, folderId: {}", body.getWellName(), body.getFolderId());
-            return ApiResponse.success(treeService.createWell(body, body.getUserId()));
+            return ApiResponse.success(treeService.createWell(body, identity.workbenchUserId()));
         } catch (DuplicateKeyException e) {
             return ApiResponse.error(e.getMessage());
         } catch (IllegalArgumentException e) {
@@ -127,10 +129,11 @@ public class WorkbenchController {
     @ApiOperation("编辑井号")
     public ApiResponse<WbWell> updateWell(
             @PathVariable String wbWellId,
-            @RequestBody WbWell body) {
+            @RequestBody WbWell body,
+            @RequestAttribute(ApplicationSessions.IDENTITY_ATTRIBUTE) Identity identity) {
         try {
             log.info("编辑工作台井号，wbWellId: {}", wbWellId);
-            return ApiResponse.success(treeService.updateWell(wbWellId, body, body.getUserId()));
+            return ApiResponse.success(treeService.updateWell(wbWellId, body, identity.workbenchUserId()));
         } catch (DuplicateKeyException e) {
             return ApiResponse.error(e.getMessage());
         } catch (IllegalArgumentException e) {
@@ -145,10 +148,10 @@ public class WorkbenchController {
     @ApiOperation("删除井号")
     public ApiResponse<Void> deleteWell(
             @PathVariable String wbWellId,
-            @ApiParam(value = "用户标识") @RequestParam(required = false) String userId) {
+            @RequestAttribute(ApplicationSessions.IDENTITY_ATTRIBUTE) Identity identity) {
         try {
             log.info("删除工作台井号，wbWellId: {}", wbWellId);
-            treeService.deleteWell(wbWellId, userId);
+            treeService.deleteWell(wbWellId, identity.workbenchUserId());
             return ApiResponse.success();
         } catch (IllegalArgumentException e) {
             return ApiResponse.error(e.getMessage());
@@ -167,9 +170,9 @@ public class WorkbenchController {
     @ApiOperation("获取工作台井号详情（区块名称已解析）")
     public ApiResponse<Object> getWellDetail(
             @PathVariable String wbWellId,
-            @ApiParam(value = "用户标识") @RequestParam(required = false) String userId) {
+            @RequestAttribute(ApplicationSessions.IDENTITY_ATTRIBUTE) Identity identity) {
         try {
-            WbWell well = treeService.getWell(wbWellId, userId);
+            WbWell well = treeService.getWell(wbWellId, identity.workbenchUserId());
             if (well == null) {
                 return ApiResponse.error("井号不存在");
             }
